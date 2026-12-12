@@ -4,53 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07070f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <title>DIPROXXY VERSE - Video Downloader</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;
-padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
-.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;z-index:0;animation:float 12s ease-in-out infinite}
+body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;z-index:0;animation:f 12s ease-in-out infinite}
 .o1{width:300px;height:300px;background:#6d28d9;top:-80px;left:-80px}
 .o2{width:280px;height:280px;background:#0284c7;bottom:-80px;right:-80px;animation-delay:-6s}
-@keyframes float{50%{transform:translate(30px,40px) scale(1.15)}}
+@keyframes f{50%{transform:translate(30px,40px) scale(1.15)}}
 .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding-top:24px}
 .logo{display:flex;align-items:center;justify-content:center;gap:12px}
-.mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
-background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 8px 30px rgba(124,58,237,.5)}
+.mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 8px 30px rgba(124,58,237,.5)}
 h1{font-size:22px;letter-spacing:4px;font-weight:800}
 h1 span{background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tag{text-align:center;color:#9ca3c0;font-size:14px;margin:14px 0 20px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips i{font-style:normal;white-space:nowrap;font-size:12px;padding:7px 13px;border-radius:99px;
-background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#c7cbe0}
-.card{padding:18px;border-radius:26px;background:rgba(255,255,255,.07);
-border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.card{padding:18px;border-radius:26px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
 .row{display:flex;gap:8px}
-input{flex:1;min-width:0;padding:16px;border-radius:15px;border:1px solid rgba(255,255,255,.14);
-background:rgba(0,0,0,.4);color:#fff;font-size:16px;outline:none;transition:.2s}
-input:focus{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.2)}
-.paste{width:auto;margin:0;padding:0 16px;background:rgba(255,255,255,.1);font-size:14px}
-button,.dl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:16px;
-border:0;border-radius:15px;font-size:16px;font-weight:700;color:#fff;text-decoration:none;cursor:pointer;
-background:linear-gradient(90deg,#7c3aed,#0ea5e9);box-shadow:0 10px 30px rgba(14,165,233,.3);transition:transform .15s}
+input{flex:1;min-width:0;padding:16px;border-radius:15px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.4);color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#a78bfa}
+button,.dl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:16px;border:0;border-radius:15px;font-size:16px;font-weight:700;color:#fff;text-decoration:none;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#0ea5e9);box-shadow:0 10px 30px rgba(14,165,233,.3)}
 button:active,.dl:active{transform:scale(.97)}
 button:disabled{opacity:.7}
+.paste{width:auto;margin:0;padding:0 16px;background:rgba(255,255,255,.1);font-size:14px;box-shadow:none}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
-#res{display:none;margin-top:18px;animation:up .4s ease}
-@keyframes up{from{opacity:0;transform:translateY(14px)}}
+#res{display:none;margin-top:18px}
+#th{width:100%;max-height:220px;object-fit:cover;border-radius:16px;display:block}
 .thumb{position:relative}
-#th{width:100%;max-height:230px;object-fit:cover;border-radius:16px;display:block}
 #du{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.75);padding:3px 9px;border-radius:8px;font-size:12px}
 #t{font-size:15px;font-weight:700;margin-top:12px;line-height:1.35}
 #u{font-size:13px;color:#9ca3c0;margin-top:3px}
+.tabs,.qs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tabs b,.qs b{flex:1;text-align:center;padding:11px 8px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#c7cbe0;cursor:pointer;min-width:60px}
+.tabs b.on,.qs b.on{background:linear-gradient(90deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
+.lbl{font-size:12px;color:#7d83a3;margin-top:14px}
 .hint{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px}
-#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);
-padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;max-width:90%}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
 </style>
@@ -62,51 +51,62 @@ padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;ma
 <div class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div>
 <h1>DIPROXXY <span>VERSE</span></h1>
 </div>
-<p class="tag">Paste koro. Download koro. Fast &amp; free.</p>
-<div class="chips"><i>YouTube</i><i>Facebook</i><i>Instagram</i><i>TikTok</i><i>X / Twitter</i><i>Reddit</i><i>Vimeo</i><i>+ aro onek</i></div>
+<p class="tag">Paste a link. Download in seconds. Free.</p>
 <div class="card">
 <div class="row">
-<input id="url" type="url" placeholder="Video link ekhane dao..." autocomplete="off">
+<input id="url" type="url" placeholder="Paste video link here..." autocomplete="off">
 <button class="paste" onclick="pasteLink()">Paste</button>
 </div>
 <button id="go" onclick="check()">Get Video</button>
 <div id="res">
 <div class="thumb"><img id="th" alt=""><span id="du"></span></div>
 <div id="t"></div><div id="u"></div>
-<a id="dl" class="dl" onclick="started()">Download Video</a>
-<p class="hint">Boro video te prepare hote 1-2 minute lagte pare, wait koro.</p>
+<div class="tabs" id="tabs">
+<b data-k="video" class="on">Video</b><b data-k="audio">MP3</b><b data-k="image">Image</b>
+</div>
+<div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div></div>
+<a id="dl" class="dl" onclick="toast('Preparing your download...')">Download</a>
+<p class="hint" id="hint"></p>
 </div>
 </div>
-<p class="note">Shudhu nijer ba public video download koro.<br>Copyright ar platform niyom mene cholo.<br>© DIPROXXY VERSE</p>
+<p class="note">Only download your own or public videos.<br>Respect copyright and platform rules.<br>© DIPROXXY VERSE</p>
 </div>
 <div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
+const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
+let url='',kind='video',q=0,maxH=0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
-function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
-return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
-async function pasteLink(){
-try{const x=await navigator.clipboard.readText();if(x){$('url').value=x.trim();check()}}
-catch(e){toast('Paste hoy nai, link ta nije paste koro')}}
+function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
+async function pasteLink(){try{const x=await navigator.clipboard.readText();if(x){$('url').value=x.trim();check()}}catch(e){toast('Could not paste. Please paste manually.')}}
+function render(){
+document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+$('qbox').style.display=kind==='video'&&maxH?'block':'none';
+const tiers=TIERS.filter(t=>maxH>=t[0]);
+$('qs').innerHTML='<b data-q="0" class="'+(q===0?'on':'')+'">Best</b>'+tiers.map(t=>'<b data-q="'+t[0]+'" class="'+(q===t[0]?'on':'')+'">'+t[1]+'</b>').join('');
+$('qs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
+$('dl').textContent=kind==='video'?'Download Video':kind==='audio'?'Download MP3':'Download Image';
+$('dl').href='/api/download?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q;
+$('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind==='audio'?'Audio is converted to MP3 (192 kbps).':'Large or 4K videos may take a few minutes to prepare.';
+}
+document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;render()});
 async function check(){
-const url=$('url').value.trim(),b=$('go');
+url=$('url').value.trim();const b=$('go');
 $('res').style.display='none';
-if(!/^https?:\/\//i.test(url)){toast('Ekta sothik link dao (https:// diye shuru)');return}
-b.disabled=true;b.innerHTML='<span class="spin"></span> Khujchi...';
+if(!/^https?:\/\//i.test(url)){toast('Please enter a valid link (starting with https://)');return}
+b.disabled=true;b.innerHTML='<span class="spin"></span> Searching...';
 try{
 const r=await fetch('/api/info?url='+encodeURIComponent(url));
 if(!r.ok)throw 0;
 const d=await r.json();
 $('th').src=d.thumbnail||'';
 $('du').textContent=fmt(d.duration);$('du').style.display=d.duration?'block':'none';
-$('t').textContent=d.title||'Video';
-$('u').textContent=d.uploader||'';
-$('dl').href='/api/download?url='+encodeURIComponent(url);
+$('t').textContent=d.title||'Video';$('u').textContent=d.uploader||'';
+maxH=d.max_height||0;kind='video';q=0;render();
 $('res').style.display='block';
-}catch(e){toast('Ei link theke video pawa gelo na')}
+}catch(e){toast('Could not find a video at this link')}
 b.disabled=false;b.textContent='Get Video';
 }
-function started(){toast('Download shuru hocche...')}
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
 </script>
 </body>
