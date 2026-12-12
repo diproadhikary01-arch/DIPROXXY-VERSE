@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIPROXXY VERSE - Video Downloader</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;
+background:radial-gradient(circle at 20% 10%,#3b1d8f 0,transparent 45%),
+radial-gradient(circle at 80% 90%,#0e6b8f 0,transparent 45%),#0a0a14;
+display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:460px;padding:28px 22px;border-radius:24px;
+background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+backdrop-filter:blur(14px)}
+h1{font-size:26px;letter-spacing:3px;text-align:center;
+background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;
+background-clip:text;color:transparent}
+.sub{text-align:center;color:#a0a0b8;font-size:14px;margin:8px 0 22px}
+input{width:100%;padding:15px;border-radius:14px;border:1px solid rgba(255,255,255,.15);
+background:rgba(0,0,0,.35);color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#a78bfa}
+button,.dl{display:block;width:100%;margin-top:12px;padding:15px;border:0;border-radius:14px;
+font-size:16px;font-weight:600;color:#fff;text-align:center;text-decoration:none;
+background:linear-gradient(90deg,#7c3aed,#0ea5e9);cursor:pointer}
+button:disabled{opacity:.6}
+#res{display:none;margin-top:18px}
+#res img{width:100%;border-radius:14px;margin-bottom:10px}
+#t{font-size:15px;font-weight:600}
+#u{font-size:13px;color:#a0a0b8;margin-top:2px}
+#err{color:#fca5a5;font-size:14px;margin-top:12px;text-align:center}
+.note{text-align:center;color:#6b6b82;font-size:12px;margin-top:20px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>DIPROXXY VERSE</h1>
+<p class="sub">Video link paste koro, download koro</p>
+<input id="url" type="url" placeholder="https://..." autocomplete="off">
+<button id="go" onclick="check()">Get Video</button>
+<div id="err"></div>
+<div id="res">
+<img id="th" alt="">
+<div id="t"></div><div id="u"></div>
+<a id="dl" class="dl">Download Video</a>
+</div>
+<p class="note">Shudhu nijer ba public video download koro. Copyright ar platform niyom mene cholo.</p>
+</div>
+<script>
+async function check(){
+const url=document.getElementById('url').value.trim();
+const err=document.getElementById('err'),res=document.getElementById('res'),b=document.getElementById('go');
+err.textContent='';res.style.display='none';
+if(!url){err.textContent='Age link paste koro';return}
+b.disabled=true;b.textContent='Loading...';
+try{
+const r=await fetch('/api/info?url='+encodeURIComponent(url));
+if(!r.ok)throw 0;
+const d=await r.json();
+document.getElementById('th').src=d.thumbnail||'';
+document.getElementById('t').textContent=d.title||'Video';
+document.getElementById('u').textContent=d.uploader||'';
+document.getElementById('dl').href='/api/download?url='+encodeURIComponent(url);
+res.style.display='block';
+}catch(e){err.textContent='Ei link theke video pawa gelo na'}
+b.disabled=false;b.textContent='Get Video';
+}
+</script>
+</body>
+</html>
