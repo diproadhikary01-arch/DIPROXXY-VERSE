@@ -15,7 +15,7 @@ app.add_middleware(
 
 @app.get("/")
 def home():
-    return {"status": "DIPROXXY VERSE is running"}
+    return FileResponse("index.html")
 
 @app.get("/api/info")
 def info(url: str):
