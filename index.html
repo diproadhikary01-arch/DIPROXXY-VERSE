@@ -17,11 +17,10 @@ body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07
 .logo{display:flex;align-items:center;justify-content:center;gap:12px}
 .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 8px 30px rgba(124,58,237,.5);animation:pulse 2.5s ease-in-out infinite}
 .mark svg{animation:dip 1.6s ease-in-out infinite}
-h1{font-size:22px;letter-spacing:4px;font-weight:800;animation:intro 1.3s ease backwards,glow 3s ease-in-out 1.3s infinite}
-h1 span{background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
-@keyframes intro{from{opacity:0;letter-spacing:16px;filter:blur(8px)}}
-@keyframes glow{50%{filter:drop-shadow(0 0 10px rgba(167,139,250,.75))}}
-@keyframes shine{to{background-position:300% 0}}
+h1{font-size:22px;letter-spacing:4px;font-weight:800;color:#f5f3ff;text-shadow:0 0 6px #fff,0 0 14px #a78bfa,0 0 28px #7c3aed,0 0 50px #7c3aed;animation:flick 4s linear infinite}
+h1 span{color:#e6f9ff;text-shadow:0 0 6px #fff,0 0 14px #38bdf8,0 0 28px #0ea5e9,0 0 50px #0ea5e9;animation:flick2 5s linear infinite}
+@keyframes flick{0%,18%,22%,25%,53%,57%,100%{opacity:1}20%,24%,55%{opacity:.25}}
+@keyframes flick2{0%,30%,34%,70%,74%,100%{opacity:1}32%,72%,73%{opacity:.3}}
 @keyframes pulse{50%{box-shadow:0 8px 45px rgba(14,165,233,.8);transform:scale(1.06)}}
 @keyframes dip{50%{transform:translateY(3px)}}
 .tag{text-align:center;color:#9ca3c0;font-size:14px;margin:14px 0 50px}
