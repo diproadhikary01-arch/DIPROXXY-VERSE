@@ -39,12 +39,14 @@ def download(url: str):
         "noplaylist": True,
         "format": "best[ext=mp4]/best",
         "outtmpl": os.path.join(tmp, "%(title).60s.%(ext)s"),
-        "max_filesize": 200 * 1024 * 1024,
+        "max_filesize": 600 * 1024 * 1024,
     }
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             d = ydl.extract_info(url, download=True)
             path = ydl.prepare_filename(d)
+        if not os.path.exists(path):
+            raise Exception("file nai")
         return FileResponse(
             path,
             filename=os.path.basename(path),
@@ -52,4 +54,4 @@ def download(url: str):
         )
     except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise HTTPException(400, "Download hoy nai")
+        raise HTTPException(400, "Download hoy nai (video 600MB er beshi hote pare)")
