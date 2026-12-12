@@ -8,7 +8,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
-.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;z-index:0;animation:f 12s ease-in-out infinite}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;z-index:0;animation:f 12s ease-in-out infinite}
 .o1{width:300px;height:300px;background:#6d28d9;top:-80px;left:-80px}
 .o2{width:280px;height:280px;background:#0284c7;bottom:-80px;right:-80px;animation-delay:-6s}
 @keyframes f{50%{transform:translate(30px,40px) scale(1.15)}}
@@ -45,6 +46,7 @@ button:disabled{opacity:.7}
 </style>
 </head>
 <body>
+<canvas id="bg"></canvas>
 <div class="orb o1"></div><div class="orb o2"></div>
 <div class="wrap">
 <div class="logo">
@@ -57,7 +59,7 @@ button:disabled{opacity:.7}
 <input id="url" type="url" placeholder="Paste video link here..." autocomplete="off">
 <button class="paste" onclick="pasteLink()">Paste</button>
 </div>
-<button id="go" onclick="check()">Get Video</button>
+<button id="go" onclick="check()">Get Download</button>
 <div id="res">
 <div class="thumb"><img id="th" alt=""><span id="du"></span></div>
 <div id="t"></div><div id="u"></div>
@@ -105,9 +107,31 @@ $('t').textContent=d.title||'Video';$('u').textContent=d.uploader||'';
 maxH=d.max_height||0;kind='video';q=0;render();
 $('res').style.display='block';
 }catch(e){toast('Could not find a video at this link')}
-b.disabled=false;b.textContent='Get Video';
+b.disabled=false;b.textContent='Get Download';
 }
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+
+/* animated background */
+const cv=$('bg'),cx=cv.getContext('2d');let W,H,P=[];
+function size(){
+W=cv.width=innerWidth;H=cv.height=innerHeight;
+P=Array.from({length:Math.min(60,Math.floor(W*H/9000))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.7,vy:(Math.random()-.5)*.7,r:Math.random()*2+1}));
+}
+function draw(){
+cx.clearRect(0,0,W,H);
+for(const p of P){
+p.x+=p.vx;p.y+=p.vy;
+if(p.x<0||p.x>W)p.vx*=-1;
+if(p.y<0||p.y>H)p.vy*=-1;
+cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.28);cx.fillStyle='rgba(167,139,250,.85)';cx.fill();
+}
+for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+if(d<120){cx.strokeStyle='rgba(56,189,248,'+((1-d/120)*.4)+')';cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
+}
+requestAnimationFrame(draw);
+}
+addEventListener('resize',size);size();draw();
 </script>
 </body>
 </html>
