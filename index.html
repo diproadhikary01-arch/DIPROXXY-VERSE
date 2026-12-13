@@ -44,6 +44,7 @@ button:disabled{opacity:.7}
 #go::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-150%) skewX(-20deg);animation:sweep 3.6s ease-in-out infinite}
 @keyframes sweep{0%{transform:translateX(-150%) skewX(-20deg)}55%,100%{transform:translateX(420%) skewX(-20deg)}}
 .paste{width:auto;margin:0;padding:0 16px;background:rgba(255,255,255,.1);font-size:14px;box-shadow:none}
+.clr{width:auto;margin:0;padding:6px 12px;font-size:12px;font-weight:600;border-radius:10px;background:rgba(255,255,255,.08);box-shadow:none}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 #res{display:none;margin-top:18px}
@@ -64,6 +65,15 @@ button:disabled{opacity:.7}
 .fill{height:100%;width:100%;border-radius:99px;transform-origin:left;transform:scaleX(0);transition:transform .7s ease;background:linear-gradient(90deg,#7c3aed,#0ea5e9,#f0abfc,#7c3aed);background-size:250% 100%;animation:flow 2.2s linear infinite}
 @keyframes flow{to{background-position:250% 0}}
 #pm{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px;min-height:16px}
+#hist{display:none;margin-top:22px}
+.hh{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#dfe3f5;padding:0 4px}
+.hi{display:flex;gap:12px;align-items:center;margin-top:10px;padding:10px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);cursor:pointer}
+.hi:active{transform:scale(.98)}
+.hi img{width:64px;height:48px;border-radius:10px;object-fit:cover;background:#1f1f33;flex:none}
+.hm{flex:1;min-width:0}
+.hn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs{font-size:12px;color:#9ca3c0;margin-top:3px}
+.hx{flex:none;width:32px;height:32px;display:grid;place-items:center;color:#7d83a3;font-size:22px;border-radius:50%}
 #toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
@@ -104,6 +114,10 @@ button:disabled{opacity:.7}
 <p class="hint" id="hint"></p>
 </div>
 </div>
+<div id="hist">
+<div class="hh"><span>Recent downloads</span><button class="clr" onclick="clearHist()">Clear</button></div>
+<div id="hl"></div>
+</div>
 <p class="note">Only download your own or public videos.<br>Respect copyright and platform rules.<br>© DIPROXXY VERSE</p>
 </div>
 <div id="toast"></div>
@@ -111,11 +125,44 @@ button:disabled{opacity:.7}
 const $=id=>document.getElementById(id);
 const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
 const STAGE={fetching:'Getting video info...',downloading:'Downloading...',processing:'Converting & merging...',ready:'Ready!'};
-let url='',kind='video',q=0,maxH=0,cur=0;
+let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
 function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
 function spd(b){return b?(b/1048576).toFixed(1)+' MB/s':''}
 function eta(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left'}
+
+/* download history (saved on this phone only) */
+const HK='dv_hist';
+function loadH(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
+function saveH(a){try{localStorage.setItem(HK,JSON.stringify(a.slice(0,15)))}catch(e){}}
+function addHist(){
+if(!meta.url)return;
+const e={url:meta.url,title:meta.title,thumb:meta.thumb,kind:kind,q:q,t:Date.now()};
+saveH([e].concat(loadH().filter(x=>!(x.url===e.url&&x.kind===e.kind&&x.q===e.q))));
+renderHist();
+}
+function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' h ago';return Math.floor(h/24)+' d ago'}
+function label(h){if(h.kind==='audio')return'MP3';if(h.kind==='image')return'Image';const t=TIERS.find(x=>x[0]===h.q);return'Video · '+(h.q?(t?t[1]:h.q+'p'):'Best')}
+function renderHist(){
+const a=loadH(),l=$('hl');
+$('hist').style.display=a.length?'block':'none';
+l.textContent='';
+a.forEach((h,i)=>{
+const row=document.createElement('div');row.className='hi';
+const im=document.createElement('img');im.alt='';im.onerror=()=>{im.style.visibility='hidden'};im.src=h.thumb||'';
+const m=document.createElement('div');m.className='hm';
+const n=document.createElement('div');n.className='hn';n.textContent=h.title||'Video';
+const s=document.createElement('div');s.className='hs';s.textContent=label(h)+' · '+ago(h.t);
+m.append(n,s);
+const x=document.createElement('div');x.className='hx';x.textContent='×';
+x.onclick=ev=>{ev.stopPropagation();const b=loadH();b.splice(i,1);saveH(b);renderHist()};
+row.onclick=()=>reuse(h);
+row.append(im,m,x);l.append(row);
+});
+}
+function clearHist(){saveH([]);renderHist()}
+function reuse(h){$('url').value=h.url;pend={kind:h.kind,q:h.q};sc=true;check()}
+
 async function pasteLink(){try{const x=await navigator.clipboard.readText();if(x){$('url').value=x.trim();check()}}catch(e){toast('Could not paste. Please paste manually.')}}
 function showProg(on){$('prog').style.display=on?'block':'none';$('dl').style.display=on?'none':'flex'}
 function setProg(p,l,m){p=Math.max(0,Math.min(100,p));$('fill').style.transform='scaleX('+(p/100)+')';$('pp').textContent=Math.round(p)+'%';$('pl').textContent=l;$('pm').textContent=m||''}
@@ -132,7 +179,7 @@ $('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind=
 }
 document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;render()});
 function dlClick(e){
-if(kind==='image'){toast('Preparing your download...');return true}
+if(kind==='image'){addHist();toast('Preparing your download...');return true}
 e.preventDefault();startJob();return false;
 }
 async function startJob(){
@@ -153,6 +200,7 @@ if(j.status==='error')throw new Error('fail');
 if(j.status==='done'){
 const href='/api/file/'+jid;
 setProg(100,'Ready! Saving file...','Saved to your Downloads');
+addHist();
 const a=document.createElement('a');a.href=href;a.download='';document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>{if(id===cur)showProg(false)},4000);
 return;
@@ -168,7 +216,7 @@ showProg(false);
 async function check(){
 url=$('url').value.trim();const b=$('go');
 $('res').style.display='none';
-if(!/^https?:\/\//i.test(url)){toast('Please enter a valid link (starting with https://)');return}
+if(!/^https?:\/\//i.test(url)){pend=null;sc=false;toast('Please enter a valid link (starting with https://)');return}
 b.disabled=true;b.innerHTML='<span class="spin"></span> Searching...';
 try{
 const r=await fetch('/api/info?url='+encodeURIComponent(url));
@@ -177,12 +225,17 @@ const d=await r.json();
 $('th').src=d.thumbnail||'';
 $('du').textContent=fmt(d.duration);$('du').style.display=d.duration?'block':'none';
 $('t').textContent=d.title||'Video';$('u').textContent=d.uploader||'';
-maxH=d.max_height||0;kind='video';q=0;render();
+meta={url:url,title:d.title,thumb:d.thumbnail};
+maxH=d.max_height||0;kind='video';q=0;
+if(pend){kind=pend.kind;q=pend.q;pend=null}
+render();
 $('res').style.display='block';
-}catch(e){toast('Could not find a video at this link')}
+if(sc){sc=false;$('res').scrollIntoView({behavior:'smooth',block:'start'})}
+}catch(e){pend=null;sc=false;toast('Could not find a video at this link')}
 b.disabled=false;b.textContent='Get Download';
 }
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+renderHist();
 
 /* premium silk-wave background */
 const cv=$('bg'),cx=cv.getContext('2d');
