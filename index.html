@@ -57,6 +57,13 @@ button:disabled{opacity:.7}
 .tabs b.on,.qs b.on{background:linear-gradient(90deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
 .lbl{font-size:12px;color:#7d83a3;margin-top:14px}
 .hint{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px}
+#prog{display:none;margin-top:16px}
+.pt{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#dfe3f5}
+.pt b{font-size:15px}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}
+.fill{height:100%;width:100%;border-radius:99px;transform-origin:left;transform:scaleX(0);transition:transform .7s ease;background:linear-gradient(90deg,#7c3aed,#0ea5e9,#f0abfc,#7c3aed);background-size:250% 100%;animation:flow 2.2s linear infinite}
+@keyframes flow{to{background-position:250% 0}}
+#pm{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px;min-height:16px}
 #toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
@@ -88,7 +95,13 @@ button:disabled{opacity:.7}
 <b data-k="video" class="on">Video</b><b data-k="audio">MP3</b><b data-k="image">Image</b>
 </div>
 <div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div></div>
-<a id="dl" class="dl" onclick="toast('Preparing your download...')">Download</a>
+<a id="dl" class="dl" onclick="return dlClick(event)">Download</a>
+<div id="prog">
+<div class="pt"><span id="pl">Starting...</span><b id="pp">0%</b></div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div id="pm"></div>
+<a id="save" class="dl" style="display:none">Save File</a>
+</div>
 <p class="hint" id="hint"></p>
 </div>
 </div>
@@ -98,11 +111,17 @@ button:disabled{opacity:.7}
 <script>
 const $=id=>document.getElementById(id);
 const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
-let url='',kind='video',q=0,maxH=0;
+const STAGE={fetching:'Getting video info...',downloading:'Downloading...',processing:'Converting & merging...',ready:'Ready!'};
+let url='',kind='video',q=0,maxH=0,cur=0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
 function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
+function spd(b){return b?(b/1048576).toFixed(1)+' MB/s':''}
+function eta(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left'}
 async function pasteLink(){try{const x=await navigator.clipboard.readText();if(x){$('url').value=x.trim();check()}}catch(e){toast('Could not paste. Please paste manually.')}}
+function showProg(on){$('prog').style.display=on?'block':'none';$('dl').style.display=on?'none':'flex'}
+function setProg(p,l,m){p=Math.max(0,Math.min(100,p));$('fill').style.transform='scaleX('+(p/100)+')';$('pp').textContent=Math.round(p)+'%';$('pl').textContent=l;$('pm').textContent=m||''}
 function render(){
+cur++;showProg(false);
 document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
 const tiers=TIERS.filter(t=>maxH>=t[0]);
@@ -113,6 +132,40 @@ $('dl').href='/api/download?url='+encodeURIComponent(url)+'&kind='+kind+'&qualit
 $('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind==='audio'?'Audio is converted to MP3 (192 kbps).':'Large or 4K videos may take a few minutes to prepare.';
 }
 document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;render()});
+function dlClick(e){
+if(kind==='image'){toast('Preparing your download...');return true}
+e.preventDefault();startJob();return false;
+}
+async function startJob(){
+const id=++cur;
+showProg(true);$('save').style.display='none';setProg(3,STAGE.fetching,'');
+try{
+const r=await fetch('/api/start?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q,{method:'POST'});
+if(r.status===429)throw new Error('busy');
+if(!r.ok)throw new Error('fail');
+const jid=(await r.json()).id;
+while(id===cur){
+await new Promise(s=>setTimeout(s,900));
+if(id!==cur)return;
+const pr=await fetch('/api/progress/'+jid);
+if(!pr.ok)throw new Error('lost');
+const j=await pr.json();
+if(j.status==='error')throw new Error('fail');
+if(j.status==='done'){
+const href='/api/file/'+jid;
+setProg(100,'Ready! Saving file...','');
+$('save').href=href;$('save').style.display='flex';
+const a=document.createElement('a');a.href=href;a.download='';document.body.appendChild(a);a.click();a.remove();
+return;
+}
+setProg(Math.max(3,j.percent||0),STAGE[j.stage]||'Working...',[spd(j.speed),eta(j.eta)].filter(Boolean).join(' · '));
+}
+}catch(e){
+if(id!==cur)return;
+toast(e.message==='busy'?'Server is busy. Try again in a minute.':e.message==='lost'?'Server restarted. Please try again.':'Download failed. Try another quality.');
+showProg(false);
+}
+}
 async function check(){
 url=$('url').value.trim();const b=$('go');
 $('res').style.display='none';
