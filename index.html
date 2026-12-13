@@ -8,8 +8,9 @@
 <link rel="icon" href="/logo.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
-#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+html{overscroll-behavior:none}
+body{min-height:100vh;min-height:100svh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .orb{position:fixed;border-radius:50%;z-index:0;pointer-events:none;will-change:transform,opacity}
 .o1{width:540px;height:540px;background:radial-gradient(circle,rgba(14,165,233,.5),rgba(109,40,217,.38) 45%,transparent 70%);top:-210px;left:-210px;animation:f1 16s ease-in-out infinite}
 .o2{width:540px;height:540px;background:radial-gradient(circle,rgba(2,132,199,.55),rgba(109,40,217,.3) 45%,transparent 70%);bottom:-210px;right:-210px;animation:f2 16s ease-in-out infinite}
@@ -134,7 +135,7 @@ $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
 /* premium silk-wave background */
 const cv=$('bg'),cx=cv.getContext('2d');
 const DPR=Math.min(devicePixelRatio||1,1.5),TAU=6.2832;
-let W,H,WV=[],BK=[],SK=[],mx=0,my=0,tx=0,ty=0,last=0,run=true;
+let W,H,WV=[],BK=[],SK=[],mx=0,my=0,tx=0,ty=0,last=0,run=true,lw=innerWidth;
 const R=(a,b)=>a+Math.random()*(b-a);
 function sprite(h){
 const c=document.createElement('canvas');c.width=c.height=64;
@@ -145,12 +146,15 @@ r.addColorStop(1,'hsla('+h+',90%,60%,0)');
 g.fillStyle=r;g.fillRect(0,0,64,64);return c;
 }
 const SPR=[262,199,310].map(sprite);
-function size(){
+function fit(){
 W=innerWidth;H=innerHeight;
 cv.width=W*DPR;cv.height=H*DPR;
 cx.setTransform(DPR,0,0,DPR,0,0);
+}
+function size(){
+fit();
 const hs=[262,199,310,230,180,280,330];
-WV=hs.map((h,i)=>({h,y:H*(.52+i*.065),a:R(26,70),f:R(.004,.009),f2:R(.008,.014),s:R(.0004,.0011)*(i%2?1:-1),p:R(0,TAU)}));
+WV=hs.map((h,i)=>({h,fy:.52+i*.065,a:R(26,70),f:R(.004,.009),f2:R(.008,.014),s:R(.0004,.0011)*(i%2?1:-1),p:R(0,TAU)}));
 BK=Array.from({length:16},()=>({x:R(0,W),y:R(0,H),r:R(10,42),v:R(.04,.16),p:R(0,TAU),k:Math.floor(Math.random()*3),z:R(.4,1)}));
 SK=Array.from({length:45},()=>({x:R(0,W),y:R(0,H),r:R(.5,1.4),p:R(0,TAU),s:R(.6,1.8)}));
 }
@@ -173,7 +177,7 @@ g.addColorStop(.5,'hsla('+w.h+',90%,68%,1)');
 g.addColorStop(1,'hsla('+w.h+',90%,65%,0)');
 cx.beginPath();
 for(let x=-10;x<=W+10;x+=10){
-const y=w.y+my*30+Math.sin(x*w.f+t*w.s+w.p)*w.a+Math.sin(x*w.f2-t*w.s*1.7)*w.a*.45;
+const y=H*w.fy+my*30+Math.sin(x*w.f+t*w.s+w.p)*w.a+Math.sin(x*w.f2-t*w.s*1.7)*w.a*.45;
 x===-10?cx.moveTo(x,y):cx.lineTo(x,y);
 }
 cx.strokeStyle=g;
@@ -191,7 +195,7 @@ requestAnimationFrame(draw);
 addEventListener('pointermove',e=>{tx=e.clientX/W-.5;ty=e.clientY/H-.5});
 addEventListener('deviceorientation',e=>{if(e.gamma!=null){tx=Math.max(-.5,Math.min(.5,e.gamma/60));ty=Math.max(-.5,Math.min(.5,(e.beta-45)/90))}});
 document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run){last=performance.now();requestAnimationFrame(draw)}});
-addEventListener('resize',size);
+addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;size()}else fit()});
 size();requestAnimationFrame(draw);
 </script>
 </body>
