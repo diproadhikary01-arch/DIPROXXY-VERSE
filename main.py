@@ -1,7 +1,7 @@
 import os, time, uuid, threading, tempfile, shutil, urllib.request
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.background import BackgroundTask
 import yt_dlp, imageio_ffmpeg
 
@@ -10,6 +10,7 @@ MAX_SIZE = 2 * 1024 * 1024 * 1024
 MAX_JOBS = 2
 JOBS = {}
 LOCK = threading.Lock()
+SITE = "https://diproxxy-verse.onrender.com"
 
 app = FastAPI(title="DIPROXXY VERSE")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
@@ -24,6 +25,25 @@ def logo():
     if not os.path.exists("logo.png"):
         raise HTTPException(404, "Logo not found")
     return FileResponse("logo.png")
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots():
+    return (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        f"Sitemap: {SITE}/sitemap.xml\n"
+    )
+
+@app.get("/sitemap.xml")
+def sitemap():
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f'  <url><loc>{SITE}/</loc></url>\n'
+        '</urlset>'
+    )
+    return Response(content=xml, media_type="application/xml")
 
 def get_info(url):
     with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
