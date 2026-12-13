@@ -6,7 +6,7 @@ from starlette.background import BackgroundTask
 import yt_dlp, imageio_ffmpeg
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-MAX_SIZE = 600 * 1024 * 1024
+MAX_SIZE = 2 * 1024 * 1024 * 1024
 
 app = FastAPI(title="DIPROXXY VERSE")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
@@ -85,4 +85,4 @@ def download(url: str, kind: str = "video", quality: int = 0):
                             background=BackgroundTask(shutil.rmtree, tmp, True))
     except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise HTTPException(400, "Download failed (file may be over 600MB)")
+        raise HTTPException(400, "Download failed (file may be over 2GB)")
