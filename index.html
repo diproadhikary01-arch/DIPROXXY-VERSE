@@ -9,10 +9,15 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
 #bg{position:fixed;inset:0;z-index:0;pointer-events:none}
-.orb{position:fixed;border-radius:50%;z-index:0;will-change:transform;animation:f 14s ease-in-out infinite}
-.o1{width:420px;height:420px;background:radial-gradient(circle,rgba(109,40,217,.55),transparent 70%);top:-140px;left:-140px}
-.o2{width:400px;height:400px;background:radial-gradient(circle,rgba(2,132,199,.5),transparent 70%);bottom:-140px;right:-140px;animation-delay:-7s}
-@keyframes f{50%{transform:translate3d(30px,40px,0) scale(1.1)}}
+.orb{position:fixed;border-radius:50%;z-index:0;pointer-events:none;will-change:transform,opacity}
+.o1{width:540px;height:540px;background:radial-gradient(circle,rgba(14,165,233,.5),rgba(109,40,217,.38) 45%,transparent 70%);top:-210px;left:-210px;animation:f1 16s ease-in-out infinite}
+.o2{width:540px;height:540px;background:radial-gradient(circle,rgba(2,132,199,.55),rgba(109,40,217,.3) 45%,transparent 70%);bottom:-210px;right:-210px;animation:f2 16s ease-in-out infinite}
+.o3{width:320px;height:320px;background:radial-gradient(circle,rgba(240,171,252,.28),transparent 70%);top:38%;right:-150px;animation:f3 20s ease-in-out infinite}
+.aur{position:fixed;left:50%;top:50%;width:140vmax;height:140vmax;margin:-70vmax 0 0 -70vmax;z-index:0;pointer-events:none;will-change:transform;background:conic-gradient(from 0deg,transparent,rgba(124,58,237,.11),transparent 30%,rgba(14,165,233,.11),transparent 60%,rgba(240,171,252,.08),transparent);animation:spin 60s linear infinite}
+@keyframes f1{50%{transform:translate3d(60px,70px,0) scale(1.15);opacity:.75}}
+@keyframes f2{50%{transform:translate3d(-60px,-70px,0) scale(1.15);opacity:.75}}
+@keyframes f3{50%{transform:translate3d(-50px,40px,0) scale(1.25);opacity:.6}}
+@keyframes spin{to{transform:rotate(360deg)}}
 .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding-top:60px}
 .logo{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;animation:intro 1s ease-out backwards}
 .logo::before{content:"";position:absolute;inset:-24px -12px;background:radial-gradient(ellipse,rgba(124,58,237,.45),transparent 70%);z-index:-1;will-change:opacity;animation:glow 3s ease-in-out infinite}
@@ -32,6 +37,9 @@ input:focus{border-color:#a78bfa}
 button,.dl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:16px;border:0;border-radius:15px;font-size:16px;font-weight:700;color:#fff;text-decoration:none;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#0ea5e9);box-shadow:0 10px 30px rgba(14,165,233,.3)}
 button:active,.dl:active{transform:scale(.97)}
 button:disabled{opacity:.7}
+#go{position:relative;overflow:hidden}
+#go::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-150%) skewX(-20deg);animation:sweep 3.6s ease-in-out infinite}
+@keyframes sweep{0%{transform:translateX(-150%) skewX(-20deg)}55%,100%{transform:translateX(420%) skewX(-20deg)}}
 .paste{width:auto;margin:0;padding:0 16px;background:rgba(255,255,255,.1);font-size:14px;box-shadow:none}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -52,8 +60,9 @@ button:disabled{opacity:.7}
 </style>
 </head>
 <body>
+<div class="aur"></div>
 <canvas id="bg"></canvas>
-<div class="orb o1"></div><div class="orb o2"></div>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
 <div class="wrap">
 <div class="logo">
 <div class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div>
