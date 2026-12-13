@@ -16,6 +16,12 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"],
 def home():
     return FileResponse("index.html")
 
+@app.get("/logo.png")
+def logo():
+    if not os.path.exists("logo.png"):
+        raise HTTPException(404, "Logo not found")
+    return FileResponse("logo.png")
+
 def get_info(url):
     with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
         return ydl.extract_info(url, download=False)
