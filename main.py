@@ -1,4 +1,4 @@
-import os, tempfile, shutil, urllib.request
+import os, time, uuid, threading, tempfile, shutil, urllib.request
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -7,6 +7,9 @@ import yt_dlp, imageio_ffmpeg
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 MAX_SIZE = 2 * 1024 * 1024 * 1024
+MAX_JOBS = 2
+JOBS = {}
+LOCK = threading.Lock()
 
 app = FastAPI(title="DIPROXXY VERSE")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
@@ -55,11 +58,7 @@ def image_response(url):
     except Exception:
         raise HTTPException(400, "No image found")
 
-@app.get("/api/download")
-def download(url: str, kind: str = "video", quality: int = 0):
-    if kind == "image":
-        return image_response(url)
-    tmp = tempfile.mkdtemp()
+def make_opts(tmp, kind, quality):
     opts = {
         "quiet": True,
         "noplaylist": True,
@@ -76,13 +75,101 @@ def download(url: str, kind: str = "video", quality: int = 0):
         h = f"[height<={quality}]" if quality else ""
         opts["format"] = f"bv*{h}[ext=mp4]+ba[ext=m4a]/bv*{h}+ba/b{h}/b"
         opts["merge_output_format"] = "mp4"
+    return opts
+
+def newest_file(tmp):
+    files = [os.path.join(tmp, f) for f in os.listdir(tmp)]
+    return max(files, key=os.path.getsize)
+
+@app.get("/api/download")
+def download(url: str, kind: str = "video", quality: int = 0):
+    if kind == "image":
+        return image_response(url)
+    tmp = tempfile.mkdtemp()
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
+        with yt_dlp.YoutubeDL(make_opts(tmp, kind, quality)) as ydl:
             ydl.extract_info(url, download=True)
-        files = [os.path.join(tmp, f) for f in os.listdir(tmp)]
-        path = max(files, key=os.path.getsize)
+        path = newest_file(tmp)
         return FileResponse(path, filename=os.path.basename(path),
                             background=BackgroundTask(shutil.rmtree, tmp, True))
     except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
         raise HTTPException(400, "Download failed (file may be over 2GB)")
+
+def cleanup():
+    now = time.time()
+    for jid, j in list(JOBS.items()):
+        age = now - j["t"]
+        if (j["status"] != "running" and age > 900) or age > 7200:
+            shutil.rmtree(j["tmp"], ignore_errors=True)
+            JOBS.pop(jid, None)
+
+def run_job(jid, url, kind, quality):
+    job = JOBS[jid]
+    part = [0]
+
+    def hook(d):
+        if d["status"] == "finished":
+            part[0] += 1
+            return
+        if d["status"] != "downloading":
+            return
+        info = d.get("info_dict") or {}
+        fmts = info.get("requested_formats") or [info]
+        sizes = [(f.get("filesize") or f.get("filesize_approx") or 0) for f in fmts]
+        n = len(fmts)
+        i = min(part[0], n - 1)
+        cur_total = d.get("total_bytes") or d.get("total_bytes_estimate") or sizes[i] or 0
+        frac = min((d.get("downloaded_bytes") or 0) / cur_total, 1) if cur_total else 0
+        if all(sizes):
+            overall = (sum(sizes[:i]) + frac * sizes[i]) / sum(sizes)
+        else:
+            overall = (i + frac) / n
+        job.update(stage="downloading", percent=round(min(overall, 0.95) * 100, 1),
+                   speed=d.get("speed"), eta=d.get("eta"))
+
+    def pp(d):
+        if d["status"] == "started":
+            job.update(stage="processing", percent=96, speed=None, eta=None)
+
+    opts = make_opts(job["tmp"], kind, quality)
+    opts["progress_hooks"] = [hook]
+    opts["postprocessor_hooks"] = [pp]
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            ydl.extract_info(url, download=True)
+        path = newest_file(job["tmp"])
+        job.update(status="done", stage="ready", percent=100,
+                   file=path, name=os.path.basename(path))
+    except Exception:
+        shutil.rmtree(job["tmp"], ignore_errors=True)
+        job.update(status="error", error="Download failed")
+
+@app.post("/api/start")
+def start(url: str, kind: str = "video", quality: int = 0):
+    with LOCK:
+        cleanup()
+        if sum(1 for j in JOBS.values() if j["status"] == "running") >= MAX_JOBS:
+            raise HTTPException(429, "Server is busy, please try again in a minute")
+        jid = uuid.uuid4().hex[:12]
+        JOBS[jid] = {"status": "running", "stage": "fetching", "percent": 0,
+                     "speed": None, "eta": None, "tmp": tempfile.mkdtemp(),
+                     "t": time.time()}
+    threading.Thread(target=run_job, args=(jid, url, kind, quality),
+                     daemon=True).start()
+    return {"id": jid}
+
+@app.get("/api/progress/{jid}")
+def progress(jid: str):
+    j = JOBS.get(jid)
+    if not j:
+        raise HTTPException(404, "Job not found")
+    return {k: j.get(k) for k in
+            ("status", "stage", "percent", "speed", "eta", "name", "error")}
+
+@app.get("/api/file/{jid}")
+def get_file(jid: str):
+    j = JOBS.get(jid)
+    if not j or j["status"] != "done" or not os.path.exists(j["file"]):
+        raise HTTPException(404, "File not ready")
+    return FileResponse(j["file"], filename=j["name"])
