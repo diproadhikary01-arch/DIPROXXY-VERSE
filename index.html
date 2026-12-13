@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07070f">
 <title>DIPROXXY VERSE - Video Downloader</title>
+<link rel="icon" href="/logo.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
@@ -23,6 +24,7 @@ body{min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:#07
 .logo::before{content:"";position:absolute;inset:-24px -12px;background:radial-gradient(ellipse,rgba(124,58,237,.45),transparent 70%);z-index:-1;will-change:opacity;animation:glow 3s ease-in-out infinite}
 .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 8px 30px rgba(124,58,237,.5);will-change:transform;animation:pulse 2.5s ease-in-out infinite}
 .mark svg{animation:dip 1.6s ease-in-out infinite}
+.mark img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}
 h1{font-size:22px;letter-spacing:4px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;will-change:background-position;animation:shine 6s linear infinite}
 @keyframes intro{from{opacity:0;transform:translate3d(0,12px,0) scale(.94)}}
 @keyframes glow{50%{opacity:.35}}
@@ -65,7 +67,10 @@ button:disabled{opacity:.7}
 <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
 <div class="wrap">
 <div class="logo">
-<div class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div>
+<div class="mark">
+<img src="/logo.png" alt="Logo" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+<svg style="display:none" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+</div>
 <h1>DIPROXXY VERSE</h1>
 </div>
 <p class="tag">Paste a link. Download in seconds. Free.</p>
