@@ -100,7 +100,6 @@ button:disabled{opacity:.7}
 <div class="pt"><span id="pl">Starting...</span><b id="pp">0%</b></div>
 <div class="bar"><div class="fill" id="fill"></div></div>
 <div id="pm"></div>
-<a id="save" class="dl" style="display:none">Save File</a>
 </div>
 <p class="hint" id="hint"></p>
 </div>
@@ -138,7 +137,7 @@ e.preventDefault();startJob();return false;
 }
 async function startJob(){
 const id=++cur;
-showProg(true);$('save').style.display='none';setProg(3,STAGE.fetching,'');
+showProg(true);setProg(3,STAGE.fetching,'');
 try{
 const r=await fetch('/api/start?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q,{method:'POST'});
 if(r.status===429)throw new Error('busy');
@@ -153,9 +152,9 @@ const j=await pr.json();
 if(j.status==='error')throw new Error('fail');
 if(j.status==='done'){
 const href='/api/file/'+jid;
-setProg(100,'Ready! Saving file...','');
-$('save').href=href;$('save').style.display='flex';
+setProg(100,'Ready! Saving file...','Saved to your Downloads');
 const a=document.createElement('a');a.href=href;a.download='';document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>{if(id===cur)showProg(false)},4000);
 return;
 }
 setProg(Math.max(3,j.percent||0),STAGE[j.stage]||'Working...',[spd(j.speed),eta(j.eta)].filter(Boolean).join(' · '));
