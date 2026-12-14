@@ -69,6 +69,36 @@ def get_info(url):
     with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
         return ydl.extract_info(url, download=False)
 
+def _fsize(f, dur):
+    s = f.get("filesize") or f.get("filesize_approx")
+    if s:
+        return int(s)
+    tbr = f.get("tbr") or ((f.get("vbr") or 0) + (f.get("abr") or 0))
+    return int(tbr * 125 * dur) if tbr and dur else 0
+
+def estimate_sizes(d):
+    try:
+        dur = d.get("duration") or 0
+        fm = d.get("formats") or []
+        vids = [f for f in fm if f.get("height") and f.get("vcodec") != "none"]
+        auds = [f for f in fm if f.get("acodec") not in (None, "none")
+                and f.get("vcodec") in (None, "none")]
+        best_a = max(auds, key=lambda f: f.get("abr") or 0, default=None)
+        a_size = _fsize(best_a, dur) if best_a else 0
+        out = {}
+        for tier in (0, 2160, 1440, 1080, 720, 480, 360):
+            cands = [f for f in vids if tier == 0 or f["height"] <= tier]
+            if not cands:
+                continue
+            best = max(cands, key=lambda f: (f["height"], f.get("tbr") or 0))
+            s = _fsize(best, dur)
+            if s:
+                has_audio = best.get("acodec") not in (None, "none")
+                out[tier] = s + (0 if has_audio else a_size)
+        return out
+    except Exception:
+        return {}
+
 @app.get("/api/info")
 def info(url: str):
     try:
@@ -82,6 +112,7 @@ def info(url: str):
             "duration": d.get("duration"),
             "uploader": d.get("uploader"),
             "max_height": heights[0] if heights else 0,
+            "sizes": estimate_sizes(d),
         }
     except Exception:
         raise HTTPException(400, "Could not read this link")
