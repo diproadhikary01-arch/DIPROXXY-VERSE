@@ -142,6 +142,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 <b data-k="video" class="on">Video</b><b data-k="audio">MP3</b><b data-k="image">Image</b>
 </div>
 <div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div></div>
+<div id="abox" style="display:none"><div class="lbl">Audio quality</div><div class="qs" id="aqs"></div></div>
 <a id="dl" class="dl" onclick="return dlClick(event)">Download</a>
 <div id="prog">
 <div class="pt"><span id="pl">Starting...</span><b id="pp">0%</b></div>
@@ -175,6 +176,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 <script>
 const $=id=>document.getElementById(id);
 const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
+const AUD=[[128,'MP3 128','Smaller file'],[192,'MP3 192','Balanced (default)'],[320,'MP3 320','Highest MP3 quality'],[1,'M4A','AAC audio, good quality for its size']];
 const STAGE={fetching:'Getting video info...',downloading:'Downloading...',processing:'Converting & merging...',ready:'Ready!'};
 let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
@@ -193,7 +195,11 @@ saveH([e].concat(loadH().filter(x=>!(x.url===e.url&&x.kind===e.kind&&x.q===e.q))
 renderHist();
 }
 function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' h ago';return Math.floor(h/24)+' d ago'}
-function label(h){if(h.kind==='audio')return'MP3';if(h.kind==='image')return'Image';const t=TIERS.find(x=>x[0]===h.q);return'Video · '+(h.q?(t?t[1]:h.q+'p'):'Best')}
+function label(h){
+if(h.kind==='audio'){const a=AUD.find(x=>x[0]===h.q);return a?a[1]:'MP3 192'}
+if(h.kind==='image')return'Image';
+const t=TIERS.find(x=>x[0]===h.q);return'Video · '+(h.q?(t?t[1]:h.q+'p'):'Best')
+}
 function renderHist(){
 const a=loadH(),l=$('hl');
 $('hist').style.display=a.length?'block':'none';
@@ -219,16 +225,21 @@ function showProg(on){$('prog').style.display=on?'block':'none';$('dl').style.di
 function setProg(p,l,m){p=Math.max(0,Math.min(100,p));$('fill').style.transform='scaleX('+(p/100)+')';$('pp').textContent=Math.round(p)+'%';$('pl').textContent=l;$('pm').textContent=m||''}
 function render(){
 cur++;showProg(false);
+if(kind==='audio'&&!AUD.some(a=>a[0]===q))q=192;
 document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
 const tiers=TIERS.filter(t=>maxH>=t[0]);
 $('qs').innerHTML='<b data-q="0" class="'+(q===0?'on':'')+'">Best</b>'+tiers.map(t=>'<b data-q="'+t[0]+'" class="'+(q===t[0]?'on':'')+'">'+t[1]+'</b>').join('');
 $('qs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
-$('dl').textContent=kind==='video'?'Download Video':kind==='audio'?'Download MP3':'Download Image';
+$('abox').style.display=kind==='audio'?'block':'none';
+$('aqs').innerHTML=AUD.map(a=>'<b data-q="'+a[0]+'" class="'+(q===a[0]?'on':'')+'">'+a[1]+'</b>').join('');
+$('aqs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
+const au=AUD.find(a=>a[0]===q)||AUD[1];
+$('dl').textContent=kind==='video'?'Download Video':kind==='audio'?'Download '+(q===1?'M4A':'MP3'):'Download Image';
 $('dl').href='/api/download?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q;
-$('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind==='audio'?'Audio is converted to MP3 (192 kbps).':'Large or 4K videos may take a few minutes to prepare.';
+$('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind==='audio'?au[2]+'. The result can never be better than the original audio.':'Large or 4K videos may take a few minutes to prepare.';
 }
-document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;render()});
+document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;q=kind==='audio'?192:0;render()});
 function dlClick(e){
 if(kind==='image'){addHist();toast('Preparing your download...');return true}
 e.preventDefault();startJob();return false;
