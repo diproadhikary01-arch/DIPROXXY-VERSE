@@ -69,11 +69,17 @@ def get_info(url):
     with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
         return ydl.extract_info(url, download=False)
 
+# Typical video bitrates (kbps) used only when the site gives no size info.
+KBPS = {360: 500, 480: 900, 720: 1800, 1080: 3500, 1440: 8000, 2160: 16000}
+
 def _fsize(f, dur):
     s = f.get("filesize") or f.get("filesize_approx")
     if s:
         return int(s)
     tbr = f.get("tbr") or ((f.get("vbr") or 0) + (f.get("abr") or 0))
+    if not tbr and f.get("height"):
+        h = f["height"]
+        tbr = next((v for k, v in sorted(KBPS.items()) if h <= k), 16000)
     return int(tbr * 125 * dur) if tbr and dur else 0
 
 def estimate_sizes(d):
@@ -85,6 +91,8 @@ def estimate_sizes(d):
                 and f.get("vcodec") in (None, "none")]
         best_a = max(auds, key=lambda f: f.get("abr") or 0, default=None)
         a_size = _fsize(best_a, dur) if best_a else 0
+        if not a_size and dur:
+            a_size = int(128 * 125 * dur)
         out = {}
         for tier in (0, 2160, 1440, 1080, 720, 480, 360):
             cands = [f for f in vids if tier == 0 or f["height"] <= tier]
