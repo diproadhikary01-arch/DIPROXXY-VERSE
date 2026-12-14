@@ -107,10 +107,12 @@ def make_opts(tmp, kind, quality):
         "max_filesize": MAX_SIZE,
     }
     if kind == "audio":
+        codec = "m4a" if quality == 1 else "mp3"
+        kbps = quality if quality in (128, 192, 256, 320) else (256 if quality == 1 else 192)
         opts["format"] = "bestaudio/best"
         opts["postprocessors"] = [{"key": "FFmpegExtractAudio",
-                                   "preferredcodec": "mp3",
-                                   "preferredquality": "192"}]
+                                   "preferredcodec": codec,
+                                   "preferredquality": str(kbps)}]
     else:
         h = f"[height<={quality}]" if quality else ""
         opts["format"] = f"bv*{h}[ext=mp4]+ba[ext=m4a]/bv*{h}+ba/b{h}/b"
