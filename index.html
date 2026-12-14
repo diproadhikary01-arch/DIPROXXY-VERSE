@@ -84,7 +84,6 @@ button:disabled{opacity:.7}
 .tabs b.on,.qs b.on{background:linear-gradient(90deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
 .qs b small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:2px}
 .lbl{font-size:12px;color:#7d83a3;margin-top:14px}
-.fit{font-size:12px;color:#9ca3c0;margin-top:8px;line-height:1.5}
 .hint{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px}
 #prog{display:none;margin-top:16px}
 .pt{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#dfe3f5}
@@ -143,8 +142,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 <div class="tabs" id="tabs">
 <b data-k="video" class="on">Video</b><b data-k="audio">MP3</b><b data-k="image">Image</b>
 </div>
-<div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div>
-<div id="fitbox"><div class="lbl">Fit to size (smart pick)</div><div class="qs" id="fq"></div><div class="fit" id="fit"></div></div></div>
+<div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div></div>
 <div id="abox" style="display:none"><div class="lbl">Audio quality</div><div class="qs" id="aqs"></div></div>
 <a id="dl" class="dl" onclick="return dlClick(event)">Download</a>
 <div id="prog">
@@ -180,26 +178,14 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 const $=id=>document.getElementById(id);
 const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
 const AUD=[[128,'MP3 128','Smaller file'],[192,'MP3 192','Balanced (default)'],[320,'MP3 320','Highest MP3 quality'],[1,'M4A','AAC audio, good quality for its size']];
-const LIMS=[[8,'8 MB'],[16,'16 MB · WhatsApp'],[50,'50 MB'],[100,'100 MB']];
 const STAGE={fetching:'Getting video info...',downloading:'Downloading...',processing:'Converting & merging...',ready:'Ready!'};
-let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false,sizes={},dur=0,lim=0,fitMsg='';
+let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false,sizes={},dur=0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
 function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
 function spd(b){return b?(b/1048576).toFixed(1)+' MB/s':''}
 function eta(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left'}
 function mb(b){return b>=1073741824?(b/1073741824).toFixed(1)+' GB':(b/1048576).toFixed(b<10485760?1:0)+' MB'}
 function sz(k){return sizes[k]?'<small>~'+mb(sizes[k])+'</small>':''}
-
-/* smart size: pick the best quality that fits a size limit */
-function pickFit(m){
-lim=m;
-const tiers=TIERS.filter(t=>maxH>=t[0]),cap=m*1048576*.95;
-if(!tiers.some(t=>sizes[t[0]])){fitMsg='Size info is not available for this video.';render();return}
-const ok=tiers.find(t=>sizes[t[0]]&&sizes[t[0]]<=cap);
-if(ok){q=ok[0];fitMsg='Picked '+ok[1]+' (about '+mb(sizes[ok[0]])+') to fit under '+m+' MB.'}
-else{const lo=tiers[tiers.length-1];q=lo[0];fitMsg='Nothing fits under '+m+' MB. The smallest, '+lo[1]+', is about '+mb(sizes[lo[0]]||0)+'.'}
-render();
-}
 
 /* download history (saved on this phone only) */
 const HK='dv_hist';
@@ -247,11 +233,7 @@ document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.datase
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
 const tiers=TIERS.filter(t=>maxH>=t[0]);
 $('qs').innerHTML='<b data-q="0" class="'+(q===0?'on':'')+'">Best'+sz(0)+'</b>'+tiers.map(t=>'<b data-q="'+t[0]+'" class="'+(q===t[0]?'on':'')+'">'+t[1]+sz(t[0])+'</b>').join('');
-$('qs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;lim=0;fitMsg='';render()});
-$('fitbox').style.display=tiers.some(t=>sizes[t[0]])?'block':'none';
-$('fq').innerHTML=LIMS.map(l=>'<b data-m="'+l[0]+'" class="'+(lim===l[0]?'on':'')+'">'+l[1]+'</b>').join('');
-$('fq').querySelectorAll('b').forEach(b=>b.onclick=()=>pickFit(+b.dataset.m));
-$('fit').textContent=fitMsg;
+$('qs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
 $('abox').style.display=kind==='audio'?'block':'none';
 $('aqs').innerHTML=AUD.map(a=>'<b data-q="'+a[0]+'" class="'+(q===a[0]?'on':'')+'">'+a[1]+'</b>').join('');
 $('aqs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
@@ -260,7 +242,7 @@ $('dl').textContent=kind==='video'?'Download Video':kind==='audio'?'Download '+(
 $('dl').href='/api/download?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q;
 $('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind==='audio'?au[2]+'.'+(dur?' About '+mb(dur*(q===1?256:q)*125)+'.':'')+' The result can never be better than the original audio.':'Large or 4K videos may take a few minutes to prepare. Sizes are approximate.';
 }
-document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;q=kind==='audio'?192:0;lim=0;fitMsg='';render()});
+document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;q=kind==='audio'?192:0;render()});
 function dlClick(e){
 if(kind==='image'){addHist();toast('Preparing your download...');return true}
 e.preventDefault();startJob();return false;
@@ -309,7 +291,7 @@ $('th').src=d.thumbnail||'';
 $('du').textContent=fmt(d.duration);$('du').style.display=d.duration?'block':'none';
 $('t').textContent=d.title||'Video';$('u').textContent=d.uploader||'';
 meta={url:url,title:d.title,thumb:d.thumbnail};
-sizes=d.sizes||{};dur=d.duration||0;lim=0;fitMsg='';
+sizes=d.sizes||{};dur=d.duration||0;
 maxH=d.max_height||0;kind='video';q=0;
 if(pend){kind=pend.kind;q=pend.q;pend=null}
 render();
