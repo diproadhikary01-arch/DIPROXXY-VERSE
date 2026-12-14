@@ -19,6 +19,19 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://diproxxy-verse.onrender.com/logo.png">
 
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebApplication","name":"DIPROXXY VERSE","url":"https://diproxxy-verse.onrender.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is DIPROXXY VERSE free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free to use and needs no account or sign-up."}},
+{"@type":"Question","name":"Which websites are supported?","acceptedAnswer":{"@type":"Answer","text":"Public videos from YouTube, Facebook, Instagram, TikTok, X (Twitter), Reddit, Vimeo and many other sites. Support depends on each platform and can change at any time."}},
+{"@type":"Question","name":"Can I download only the audio?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose the MP3 tab to save the audio of a video as an MP3 file."}},
+{"@type":"Question","name":"Which video qualities are available?","acceptedAnswer":{"@type":"Answer","text":"You can choose Best, or a specific quality such as 1080p, 720p, 480p or 360p, plus 2K and 4K when the video offers them."}},
+{"@type":"Question","name":"Why did my download fail?","acceptedAnswer":{"@type":"Answer","text":"Private, login-only, age-restricted or DRM-protected videos cannot be downloaded. Try a lower quality, or try again in a minute if the server is busy."}},
+{"@type":"Question","name":"Do you store my files or links?","acceptedAnswer":{"@type":"Answer","text":"We do not ask for personal information. Prepared files stay on the server for a short time (about 15 minutes) and are then deleted automatically. Your download history is saved only on your own device."}}
+]}]}
+</script>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-x:none}
@@ -90,6 +103,17 @@ button:disabled{opacity:.7}
 #toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
+.sec{margin-top:30px}
+.sec h2{font-size:16px;font-weight:700;color:#dfe3f5;padding:0 4px}
+.steps{margin-top:10px;padding:14px 16px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#b6bbd3;line-height:1.8}
+details{margin-top:10px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);padding:14px 16px}
+summary{display:block;cursor:pointer;font-size:14px;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";float:right;color:#7d83a3}
+details[open] summary::after{content:"\2212"}
+details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
+.links{text-align:center;margin-top:20px;font-size:12px}
+.links a{color:#8b90ab;text-decoration:none;margin:0 8px}
 </style>
 </head>
 <body>
@@ -131,6 +155,20 @@ button:disabled{opacity:.7}
 <div class="hh"><span>Recent downloads</span><button class="clr" onclick="clearHist()">Clear</button></div>
 <div id="hl"></div>
 </div>
+<section class="sec">
+<h2>How it works</h2>
+<div class="steps">1. Copy the link of a public video.<br>2. Paste it above and tap <b>Get Download</b>.<br>3. Pick Video, MP3 or Image, choose a quality and tap Download.</div>
+</section>
+<section class="sec">
+<h2>FAQ</h2>
+<details><summary>Is DIPROXXY VERSE free?</summary><p>Yes. It is free to use and needs no account or sign-up.</p></details>
+<details><summary>Which websites are supported?</summary><p>Public videos from YouTube, Facebook, Instagram, TikTok, X (Twitter), Reddit, Vimeo and many other sites. Support depends on each platform and can change at any time.</p></details>
+<details><summary>Can I download only the audio?</summary><p>Yes. Choose the MP3 tab to save the audio of a video as an MP3 file.</p></details>
+<details><summary>Which video qualities are available?</summary><p>You can choose Best, or a specific quality such as 1080p, 720p, 480p or 360p, plus 2K and 4K when the video offers them.</p></details>
+<details><summary>Why did my download fail?</summary><p>Private, login-only, age-restricted or DRM-protected videos cannot be downloaded. Try a lower quality, or try again in a minute if the server is busy.</p></details>
+<details><summary>Do you store my files or links?</summary><p>We do not ask for personal information. Prepared files stay on the server for a short time (about 15 minutes) and are then deleted automatically. Your download history is saved only on your own device.</p></details>
+</section>
+<p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/dmca">DMCA</a></p>
 <p class="note">Only download your own or public videos.<br>Respect copyright and platform rules.<br>© DIPROXXY VERSE</p>
 </div>
 <div id="toast"></div>
