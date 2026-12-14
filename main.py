@@ -1,9 +1,14 @@
 import os, time, uuid, threading, tempfile, shutil, urllib.request
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from starlette.background import BackgroundTask
 import yt_dlp, imageio_ffmpeg
+
+try:
+    from legal import PAGES, render
+except Exception:
+    PAGES, render = {}, None
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 MAX_SIZE = 2 * 1024 * 1024 * 1024
@@ -26,21 +31,36 @@ def logo():
         raise HTTPException(404, "Logo not found")
     return FileResponse("logo.png")
 
+def _legal(name):
+    def view():
+        return HTMLResponse(render(name))
+    return view
+
+for _n in PAGES:
+    app.add_api_route("/" + _n, _legal(_n), methods=["GET"],
+                      response_class=HTMLResponse, include_in_schema=False)
+
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
     return (
         "User-agent: *\n"
         "Allow: /\n"
         "Disallow: /api/\n"
+        "\n"
         f"Sitemap: {SITE}/sitemap.xml\n"
     )
 
 @app.get("/sitemap.xml")
 def sitemap():
+    urls = ["/", "/privacy", "/terms", "/dmca"]
+    items = "".join(
+        f"  <url><loc>{SITE}{u}</loc><lastmod>2026-12-14</lastmod></url>\n"
+        for u in urls
+    )
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f'  <url><loc>{SITE}/</loc></url>\n'
+        + items +
         '</urlset>'
     )
     return Response(content=xml, media_type="application/xml")
