@@ -117,9 +117,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .links a{color:#8b90ab;text-decoration:none;margin:0 8px}
 
 /* share card */
-.share{margin-top:24px;position:relative;padding:20px 14px 18px;border-radius:26px;text-align:center;background:linear-gradient(160deg,rgba(124,58,237,.24),rgba(14,165,233,.12) 60%,rgba(24,21,48,.62));border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
-.share::before{content:"";position:absolute;top:0;left:-40%;width:40%;height:2px;background:linear-gradient(90deg,transparent,#a78bfa,#38bdf8,transparent);animation:slide 3.5s linear infinite}
-@keyframes slide{to{left:110%}}
+.share{margin-top:24px;position:relative;padding:20px 14px 18px;border-radius:26px;text-align:center;background:linear-gradient(160deg,rgba(124,58,237,.24),rgba(14,165,233,.12) 60%,rgba(24,21,48,.62));border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.4)}
 .share h3{font-size:18px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .share p{font-size:12px;color:#9ca3c0;margin-top:5px}
 .sr{display:flex;justify-content:space-between;gap:4px;margin-top:18px}
@@ -128,6 +126,16 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .si svg{width:26px;height:26px}
 .si:active i{filter:brightness(1.25)}
 @keyframes bob{50%{transform:translateY(-4px)}}
+
+/* animated glowing edge for the two main cards */
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spinedge{to{--ang:360deg}}
+.card,.share{position:relative;--ang:0deg}
+.card::before,.card::after,.share::before,.share::after{content:"";position:absolute;pointer-events:none;border-radius:inherit;background:conic-gradient(from var(--ang),transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;animation:spinedge 5s linear infinite}
+.card::after,.share::after{inset:0;padding:2px}
+.card::before,.share::before{inset:-5px;padding:8px;border-radius:31px;opacity:.28}
+.share::after,.share::before{animation-duration:6.5s;animation-direction:reverse}
+@media (prefers-reduced-motion:reduce){.card::before,.card::after,.share::before,.share::after{animation:none}}
 
 /* animation switch button */
 #tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:42px;height:42px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
