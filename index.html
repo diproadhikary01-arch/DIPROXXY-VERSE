@@ -36,7 +36,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-x:none}
 body{min-height:100vh;min-height:100svh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .25s ease}
 .orb{position:fixed;border-radius:50%;z-index:0;pointer-events:none;will-change:transform,opacity}
 .o1{width:540px;height:540px;background:radial-gradient(circle,rgba(14,165,233,.5),rgba(109,40,217,.38) 45%,transparent 70%);top:-210px;left:-210px;animation:f1 16s ease-in-out infinite}
 .o2{width:540px;height:540px;background:radial-gradient(circle,rgba(2,132,199,.55),rgba(109,40,217,.3) 45%,transparent 70%);bottom:-210px;right:-210px;animation:f2 16s ease-in-out infinite}
@@ -101,7 +101,7 @@ button:disabled{opacity:.7}
 .hn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hs{font-size:12px;color:#9ca3c0;margin-top:3px}
 .hx{flex:none;width:32px;height:32px;display:grid;place-items:center;color:#7d83a3;font-size:22px;border-radius:50%}
-#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:9;max-width:90%}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:30;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
 .sec{margin-top:30px}
@@ -132,10 +132,10 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .card{box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 34px rgba(124,58,237,.18)}
 .share{box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 34px rgba(14,165,233,.16)}
 .edge{position:absolute;inset:0;border-radius:inherit;padding:2px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude}
-.edge i{position:absolute;left:50%;top:50%;width:2200px;height:2200px;margin:-1100px 0 0 -1100px;background:conic-gradient(from 0deg,transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);will-change:transform;animation:edgespin 6s linear infinite}
+.edge i{position:absolute;left:50%;top:50%;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:conic-gradient(from 0deg,transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);will-change:transform;animation:edgespin 6s linear infinite}
 .share .edge i{animation-duration:8s;animation-direction:reverse}
 @keyframes edgespin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.edge i{animation:none}}
+@media (prefers-reduced-motion:reduce){.edge i,#tg .tgr i{animation:none}}
 
 /* support */
 .helpc{margin-top:10px;padding:16px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);text-align:center}
@@ -146,18 +146,56 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .helpc .em{margin-top:12px;font-size:12px}
 .helpc a{color:#a78bfa;text-decoration:underline;word-break:break-all}
 
-/* animation switch button */
-#tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:42px;height:42px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#tg svg{width:20px;height:20px}
+/* theme button */
+#tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:46px;height:46px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(20,17,44,.78);border:0;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4),0 0 18px rgba(124,58,237,.35)}
+#tg .tgr{position:absolute;inset:0;border-radius:50%;padding:2px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude}
+#tg .tgr i{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;background:conic-gradient(from 0deg,transparent 0deg,#a78bfa 120deg,#38bdf8 220deg,#f0abfc 320deg,transparent 360deg);will-change:transform;animation:edgespin 4s linear infinite}
+#tg svg{position:relative;width:21px;height:21px}
+#tg .tgl{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.6px;color:#cbd5ff;text-shadow:0 1px 4px #000;pointer-events:none}
+#tg.pop{animation:tgpop .5s ease}
+@keyframes tgpop{40%{transform:scale(1.18) rotate(14deg)}}
+
+/* theme sheet */
+.tsheet{position:fixed;inset:0;z-index:20;visibility:hidden;pointer-events:none}
+.tsheet.open{visibility:visible;pointer-events:auto}
+.tback{position:absolute;inset:0;background:rgba(3,3,10,.6);opacity:0;transition:opacity .3s}
+.tsheet.open .tback{opacity:1}
+.tpanel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:rgba(18,15,38,.97);border:1px solid rgba(255,255,255,.14);border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.5),0 0 40px rgba(124,58,237,.2);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.25,1)}
+.tsheet.open .tpanel{transform:none}
+.tgrab{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin:2px auto 14px}
+.tpanel h3{font-size:19px;font-weight:800;text-align:center;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tpanel .tdesc{font-size:12px;color:#9ca3c0;text-align:center;margin-top:5px}
+.tcards{display:flex;gap:10px;margin-top:18px}
+.tc{position:relative;flex:1;min-width:0;padding:8px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:transform .2s,box-shadow .2s}
+.tc:active{transform:scale(.96)}
+.tc.on{background:rgba(124,58,237,.22);border-color:#a78bfa;box-shadow:0 0 22px rgba(167,139,250,.4)}
+.tc.on::after{content:"\2713";position:absolute;top:13px;right:13px;width:20px;height:20px;border-radius:50%;background:#a78bfa;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.tp{height:84px;border-radius:12px;overflow:hidden;background:#0a0a1a}
+.tp svg{width:100%;height:100%;display:block}
+.tn{font-size:13px;font-weight:700;margin-top:9px;color:#fff}
+.tsub{font-size:10.5px;color:#9ca3c0;margin-top:2px}
+.tshuf{margin-top:16px;padding:13px;font-size:14px;background:rgba(255,255,255,.1);box-shadow:none}
 </style>
 </head>
 <body>
 <div class="aur"></div>
 <canvas id="bg"></canvas>
 <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
-<button id="tg" aria-label="Change background animation" title="Change animation">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+<button id="tg" aria-label="Change theme" title="Themes">
+<span class="tgr"><i></i></span>
+<svg id="tgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+<span class="tgl">Themes</span>
 </button>
+<div class="tsheet" id="ts">
+<div class="tback" onclick="closeThemes()"></div>
+<div class="tpanel">
+<div class="tgrab"></div>
+<h3>Choose your Verse</h3>
+<p class="tdesc">Pick a live background. It is saved on this phone.</p>
+<div class="tcards" id="tcards"></div>
+<button class="tshuf" type="button" onclick="surprise()">Surprise me</button>
+</div>
+</div>
 <div class="wrap">
 <div class="logo">
 <div class="mark">
@@ -408,16 +446,47 @@ const cv=$('bg'),cx=cv.getContext('2d');
 const DPR=Math.min(devicePixelRatio||1,1.5),TAU=6.2832;
 let W,H,WV=[],BK=[],SK=[],AU=[],GX=[],SS=[],mx=0,my=0,tx=0,ty=0,last=0,run=true,lw=innerWidth;
 const MODES=['silk','aurora','galaxy'];
-const MNAME={silk:'Silk waves',aurora:'Aurora lights',galaxy:'Galaxy'};
+const TH={
+silk:{n:'Silk waves',s:'Flowing light',
+i:'<path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/>',
+p:'<svg viewBox="0 0 120 78" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="pgs" x1="0" x2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity="0"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></linearGradient></defs><rect width="120" height="78" fill="#0b0a1f"/><g fill="none" stroke="url(#pgs)" stroke-width="1.6"><path d="M0 50C25 28 50 68 75 44S105 34 120 40"/><path d="M0 58C28 38 52 76 80 54S108 46 120 52" opacity=".7"/><path d="M0 40C22 20 48 58 72 36S104 26 120 30" opacity=".5"/></g></svg>'},
+aurora:{n:'Aurora',s:'Glowing curtains',
+i:'<path d="M4 20c1-8 4-12 8-16 4 4 7 8 8 16"/><path d="M9 20c.7-4 1.7-7 3-9 1.3 2 2.3 5 3 9"/>',
+p:'<svg viewBox="0 0 120 78" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="pga" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset=".6" stop-color="#22d3ee" stop-opacity=".75"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><rect width="120" height="78" fill="#0b0a1f"/><g fill="url(#pga)"><path d="M0 70C20 20 40 40 60 10S100 30 120 15V78H0z" opacity=".85"/><path d="M0 78C30 40 50 55 80 25S110 45 120 38V78z" opacity=".6"/></g><g fill="#fff"><circle cx="18" cy="10" r=".8"/><circle cx="96" cy="8" r=".7"/><circle cx="64" cy="6" r=".6"/></g></svg>'},
+galaxy:{n:'Galaxy',s:'Stars & comets',
+i:'<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+p:'<svg viewBox="0 0 120 78" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="pgg"><stop offset="0" stop-color="#7c3aed" stop-opacity=".75"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient></defs><rect width="120" height="78" fill="#08071a"/><circle cx="85" cy="30" r="42" fill="url(#pgg)"/><g fill="#fff"><circle cx="12" cy="14" r="1"/><circle cx="30" cy="50" r=".8"/><circle cx="48" cy="20" r="1.2"/><circle cx="70" cy="60" r=".8"/><circle cx="100" cy="12" r="1"/><circle cx="110" cy="58" r="1.2"/><circle cx="58" cy="40" r=".7"/></g><path d="M20 8L44 22" stroke="#fff" stroke-width="1" opacity=".7"/></svg>'}
+};
 let mode='silk';
 try{mode=localStorage.getItem('dv_anim')||'silk'}catch(e){}
 if(!MODES.includes(mode))mode='silk';
-function setAnim(m,say){
-mode=m;
-try{localStorage.setItem('dv_anim',m)}catch(e){}
-if(say)toast('Animation: '+MNAME[m]+' ('+(MODES.indexOf(m)+1)+'/'+MODES.length+')');
+
+/* theme picker */
+function paintTg(){$('tgi').innerHTML=TH[mode].i}
+function buildThemes(){
+const box=$('tcards');box.textContent='';
+MODES.forEach(m=>{
+const c=document.createElement('div');
+c.className='tc'+(m===mode?' on':'');
+c.innerHTML='<div class="tp">'+TH[m].p+'</div><div class="tn">'+TH[m].n+'</div><div class="tsub">'+TH[m].s+'</div>';
+c.onclick=()=>pick(m);
+box.append(c);
+});
 }
-$('tg').onclick=()=>setAnim(MODES[(MODES.indexOf(mode)+1)%MODES.length],true);
+function openThemes(){buildThemes();$('ts').classList.add('open')}
+function closeThemes(){$('ts').classList.remove('open')}
+function pick(m){
+if(m===mode){closeThemes();return}
+cv.style.opacity=0;
+setTimeout(()=>{mode=m;try{localStorage.setItem('dv_anim',m)}catch(e){}paintTg();cv.style.opacity=1},220);
+const b=$('tg');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+setTimeout(closeThemes,320);
+toast('Theme: '+TH[m].n);
+}
+function surprise(){const o=MODES.filter(x=>x!==mode);pick(o[Math.floor(Math.random()*o.length)])}
+$('tg').onclick=openThemes;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeThemes()});
+paintTg();
 
 const R=(a,b)=>a+Math.random()*(b-a);
 function sprite(h){
