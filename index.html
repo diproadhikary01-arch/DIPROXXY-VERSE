@@ -71,6 +71,7 @@ button:disabled{opacity:.7}
 @keyframes sweep{0%{transform:translateX(-150%) skewX(-20deg)}55%,100%{transform:translateX(420%) skewX(-20deg)}}
 .paste{width:auto;margin:0;padding:0 16px;background:rgba(255,255,255,.1);font-size:14px;box-shadow:none}
 .clr{width:auto;margin:0;padding:6px 12px;font-size:12px;font-weight:600;border-radius:10px;background:rgba(255,255,255,.08);box-shadow:none}
+.cx{width:fit-content;margin:12px auto 0;padding:9px 22px;font-size:13px;font-weight:600;background:rgba(255,255,255,.1);box-shadow:none}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 #res{display:none;margin-top:18px}
@@ -82,7 +83,6 @@ button:disabled{opacity:.7}
 .tabs,.qs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .tabs b,.qs b{flex:1;text-align:center;padding:11px 8px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#c7cbe0;cursor:pointer;min-width:60px}
 .tabs b.on,.qs b.on{background:linear-gradient(90deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
-.qs b small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:2px}
 .lbl{font-size:12px;color:#7d83a3;margin-top:14px}
 .hint{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px}
 #prog{display:none;margin-top:16px}
@@ -149,6 +149,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 <div class="pt"><span id="pl">Starting...</span><b id="pp">0%</b></div>
 <div class="bar"><div class="fill" id="fill"></div></div>
 <div id="pm"></div>
+<button class="cx" id="cx" onclick="cancelJob()">Cancel</button>
 </div>
 <p class="hint" id="hint"></p>
 </div>
@@ -179,11 +180,19 @@ const $=id=>document.getElementById(id);
 const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
 const AUD=[[128,'MP3 128','Smaller file'],[192,'MP3 192','Balanced (default)'],[320,'MP3 320','Highest MP3 quality'],[1,'M4A','AAC audio, good quality for its size']];
 const STAGE={fetching:'Getting video info...',downloading:'Downloading...',processing:'Converting & merging...',ready:'Ready!'};
-let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false;
+let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false,jobId='';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
 function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
 function spd(b){return b?(b/1048576).toFixed(1)+' MB/s':''}
 function eta(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left'}
+
+/* cancel a running download */
+function stopServerJob(){
+if(jobId){fetch('/api/cancel/'+jobId,{method:'POST'}).catch(()=>{});jobId=''}
+}
+function cancelJob(){
+cur++;stopServerJob();showProg(false);toast('Download cancelled');
+}
 
 /* download history (saved on this phone only) */
 const HK='dv_hist';
@@ -225,7 +234,7 @@ async function pasteLink(){try{const x=await navigator.clipboard.readText();if(x
 function showProg(on){$('prog').style.display=on?'block':'none';$('dl').style.display=on?'none':'flex'}
 function setProg(p,l,m){p=Math.max(0,Math.min(100,p));$('fill').style.transform='scaleX('+(p/100)+')';$('pp').textContent=Math.round(p)+'%';$('pl').textContent=l;$('pm').textContent=m||''}
 function render(){
-cur++;showProg(false);
+cur++;stopServerJob();showProg(false);
 if(kind==='audio'&&!AUD.some(a=>a[0]===q))q=192;
 document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
@@ -253,15 +262,19 @@ const r=await fetch('/api/start?url='+encodeURIComponent(url)+'&kind='+kind+'&qu
 if(r.status===429)throw new Error('busy');
 if(!r.ok)throw new Error('fail');
 const jid=(await r.json()).id;
+if(id!==cur){fetch('/api/cancel/'+jid,{method:'POST'}).catch(()=>{});return}
+jobId=jid;
 while(id===cur){
 await new Promise(s=>setTimeout(s,900));
 if(id!==cur)return;
 const pr=await fetch('/api/progress/'+jid);
 if(!pr.ok)throw new Error('lost');
 const j=await pr.json();
+if(j.status==='cancelled')return;
 if(j.status==='error')throw new Error('fail');
 if(j.status==='done'){
 const href='/api/file/'+jid;
+jobId='';
 setProg(100,'Ready! Saving file...','Saved to your Downloads');
 addHist();
 const a=document.createElement('a');a.href=href;a.download='';document.body.appendChild(a);a.click();a.remove();
@@ -272,6 +285,7 @@ setProg(Math.max(3,j.percent||0),STAGE[j.stage]||'Working...',[spd(j.speed),eta(
 }
 }catch(e){
 if(id!==cur)return;
+jobId='';
 toast(e.message==='busy'?'Server is busy. Try again in a minute.':e.message==='lost'?'Server restarted. Please try again.':'Download failed. Try another quality.');
 showProg(false);
 }
