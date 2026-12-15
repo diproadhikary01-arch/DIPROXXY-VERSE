@@ -69,44 +69,6 @@ def get_info(url):
     with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
         return ydl.extract_info(url, download=False)
 
-# Typical video bitrates (kbps) used only when the site gives no size info.
-KBPS = {360: 500, 480: 900, 720: 1800, 1080: 3500, 1440: 8000, 2160: 16000}
-
-def _fsize(f, dur):
-    s = f.get("filesize") or f.get("filesize_approx")
-    if s:
-        return int(s)
-    tbr = f.get("tbr") or ((f.get("vbr") or 0) + (f.get("abr") or 0))
-    if not tbr and f.get("height"):
-        h = f["height"]
-        tbr = next((v for k, v in sorted(KBPS.items()) if h <= k), 16000)
-    return int(tbr * 125 * dur) if tbr and dur else 0
-
-def estimate_sizes(d):
-    try:
-        dur = d.get("duration") or 0
-        fm = d.get("formats") or []
-        vids = [f for f in fm if f.get("height") and f.get("vcodec") != "none"]
-        auds = [f for f in fm if f.get("acodec") not in (None, "none")
-                and f.get("vcodec") in (None, "none")]
-        best_a = max(auds, key=lambda f: f.get("abr") or 0, default=None)
-        a_size = _fsize(best_a, dur) if best_a else 0
-        if not a_size and dur:
-            a_size = int(128 * 125 * dur)
-        out = {}
-        for tier in (0, 2160, 1440, 1080, 720, 480, 360):
-            cands = [f for f in vids if tier == 0 or f["height"] <= tier]
-            if not cands:
-                continue
-            best = max(cands, key=lambda f: (f["height"], f.get("tbr") or 0))
-            s = _fsize(best, dur)
-            if s:
-                has_audio = best.get("acodec") not in (None, "none")
-                out[tier] = s + (0 if has_audio else a_size)
-        return out
-    except Exception:
-        return {}
-
 @app.get("/api/info")
 def info(url: str):
     try:
@@ -120,7 +82,6 @@ def info(url: str):
             "duration": d.get("duration"),
             "uploader": d.get("uploader"),
             "max_height": heights[0] if heights else 0,
-            "sizes": estimate_sizes(d),
         }
     except Exception:
         raise HTTPException(400, "Could not read this link")
@@ -190,6 +151,8 @@ def run_job(jid, url, kind, quality):
     part = [0]
 
     def hook(d):
+        if job.get("cancel"):
+            raise Exception("cancelled")
         if d["status"] == "finished":
             part[0] += 1
             return
@@ -210,7 +173,7 @@ def run_job(jid, url, kind, quality):
                    speed=d.get("speed"), eta=d.get("eta"))
 
     def pp(d):
-        if d["status"] == "started":
+        if d["status"] == "started" and not job.get("cancel"):
             job.update(stage="processing", percent=96, speed=None, eta=None)
 
     opts = make_opts(job["tmp"], kind, quality)
@@ -219,12 +182,16 @@ def run_job(jid, url, kind, quality):
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             ydl.extract_info(url, download=True)
+        if job.get("cancel"):
+            shutil.rmtree(job["tmp"], ignore_errors=True)
+            return
         path = newest_file(job["tmp"])
         job.update(status="done", stage="ready", percent=100,
                    file=path, name=os.path.basename(path))
     except Exception:
         shutil.rmtree(job["tmp"], ignore_errors=True)
-        job.update(status="error", error="Download failed")
+        if not job.get("cancel"):
+            job.update(status="error", error="Download failed")
 
 @app.post("/api/start")
 def start(url: str, kind: str = "video", quality: int = 0):
@@ -239,6 +206,14 @@ def start(url: str, kind: str = "video", quality: int = 0):
     threading.Thread(target=run_job, args=(jid, url, kind, quality),
                      daemon=True).start()
     return {"id": jid}
+
+@app.post("/api/cancel/{jid}")
+def cancel(jid: str):
+    j = JOBS.get(jid)
+    if j and j["status"] == "running":
+        j["cancel"] = True
+        j["status"] = "cancelled"
+    return {"ok": True}
 
 @app.get("/api/progress/{jid}")
 def progress(jid: str):
