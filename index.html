@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07070f" id="tc">
-<script>try{var _t=localStorage.getItem('dv_theme');if(_t)document.documentElement.dataset.theme=_t}catch(e){}</script>
 
 <!-- Google Search Console Verification -->
 <meta name="google-site-verification" content="ZZlTM6qio3OQWz5SXuMxJYcDNw86mDNDsXhh02PvWWs" />
@@ -117,54 +116,30 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .links{text-align:center;margin-top:20px;font-size:12px}
 .links a{color:#8b90ab;text-decoration:none;margin:0 8px}
 
-/* share */
-.share{margin-top:22px;text-align:center}
-.share span{display:block;font-size:13px;font-weight:700;color:#dfe3f5}
-.sr{display:flex;gap:8px;margin-top:10px}
-.sr .sb{flex:1;display:flex;align-items:center;justify-content:center;margin:0;padding:12px 6px;border-radius:14px;font-family:inherit;font-size:13px;font-weight:600;color:#fff;text-decoration:none;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);box-shadow:none}
-.sr .sb:active{transform:scale(.96)}
+/* share card */
+.share{margin-top:24px;position:relative;padding:20px 14px 18px;border-radius:26px;text-align:center;background:linear-gradient(160deg,rgba(124,58,237,.24),rgba(14,165,233,.12) 60%,rgba(24,21,48,.62));border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+.share::before{content:"";position:absolute;top:0;left:-40%;width:40%;height:2px;background:linear-gradient(90deg,transparent,#a78bfa,#38bdf8,transparent);animation:slide 3.5s linear infinite}
+@keyframes slide{to{left:110%}}
+.share h3{font-size:18px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.share p{font-size:12px;color:#9ca3c0;margin-top:5px}
+.sr{display:flex;justify-content:space-between;gap:4px;margin-top:18px}
+.si{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;width:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#dfe3f5;font-family:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
+.si i{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--g);box-shadow:0 8px 22px var(--c);animation:bob 3s ease-in-out infinite;animation-delay:var(--d,0s)}
+.si svg{width:26px;height:26px}
+.si:active i{filter:brightness(1.25)}
+@keyframes bob{50%{transform:translateY(-4px)}}
 
-/* theme toggle */
-#tg{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:42px;height:42px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* animation switch button */
+#tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:42px;height:42px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #tg svg{width:20px;height:20px}
-#tg .mo{display:none}
-html[data-theme="light"] #tg .su{display:none}
-html[data-theme="light"] #tg .mo{display:block}
-
-/* light theme */
-html[data-theme="light"] body{background:#f4f1ff;color:#1a1530}
-html[data-theme="light"] .aur{display:none}
-html[data-theme="light"] .orb{opacity:.3!important}
-html[data-theme="light"] h1{background-image:linear-gradient(90deg,#6d28d9,#0284c7,#c026d3,#6d28d9)}
-html[data-theme="light"] .logo::before{opacity:.25}
-html[data-theme="light"] .tag{color:#5b6082}
-html[data-theme="light"] .card{background:rgba(255,255,255,.78);border-color:rgba(124,58,237,.16);box-shadow:0 20px 50px rgba(80,60,160,.16)}
-html[data-theme="light"] input{background:#fff;color:#1a1530;border-color:rgba(124,58,237,.25)}
-html[data-theme="light"] input::placeholder{color:#8a8fae}
-html[data-theme="light"] .paste,html[data-theme="light"] .clr,html[data-theme="light"] .cx{background:rgba(124,58,237,.1);color:#3b2a7a}
-html[data-theme="light"] .tabs b:not(.on),html[data-theme="light"] .qs b:not(.on){background:rgba(124,58,237,.06);border-color:rgba(124,58,237,.18);color:#4a4570}
-html[data-theme="light"] #u,html[data-theme="light"] .hs,html[data-theme="light"] .lbl,html[data-theme="light"] .hint,html[data-theme="light"] #pm,html[data-theme="light"] .hx{color:#6b7194}
-html[data-theme="light"] .pt,html[data-theme="light"] .hh,html[data-theme="light"] .sec h2,html[data-theme="light"] .share span{color:#2a2450}
-html[data-theme="light"] .bar{background:rgba(124,58,237,.14)}
-html[data-theme="light"] .hi{background:rgba(255,255,255,.8);border-color:rgba(124,58,237,.14)}
-html[data-theme="light"] #toast{background:#fff;color:#1a1530;border-color:rgba(124,58,237,.2);box-shadow:0 10px 30px rgba(80,60,160,.2)}
-html[data-theme="light"] .note{color:#7b80a0}
-html[data-theme="light"] .steps,html[data-theme="light"] details{background:rgba(255,255,255,.78);border-color:rgba(124,58,237,.14)}
-html[data-theme="light"] .steps{color:#4a4570}
-html[data-theme="light"] details p{color:#5b6082}
-html[data-theme="light"] summary::after{color:#6b7194}
-html[data-theme="light"] .links a{color:#6b7194}
-html[data-theme="light"] .sr .sb{background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.2);color:#3b2a7a}
-html[data-theme="light"] #tg{background:rgba(255,255,255,.9);border-color:rgba(124,58,237,.25);color:#3b2a7a}
 </style>
 </head>
 <body>
 <div class="aur"></div>
 <canvas id="bg"></canvas>
 <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
-<button id="tg" aria-label="Switch light / dark theme" title="Light / Dark">
-<svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-<svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+<button id="tg" aria-label="Change background animation" title="Change animation">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
 </button>
 <div class="wrap">
 <div class="logo">
@@ -200,12 +175,13 @@ html[data-theme="light"] #tg{background:rgba(255,255,255,.9);border-color:rgba(1
 </div>
 </div>
 <div class="share">
-<span>Share with friends</span>
+<h3>Spread the Verse</h3>
+<p>Love it? Share DIPROXXY VERSE with your friends.</p>
 <div class="sr">
-<a class="sb" id="sw" target="_blank" rel="noopener">WhatsApp</a>
-<a class="sb" id="sf" target="_blank" rel="noopener">Facebook</a>
-<a class="sb" id="st" target="_blank" rel="noopener">Telegram</a>
-<button class="sb" id="sm" type="button">Copy link</button>
+<a class="si" id="sw" target="_blank" rel="noopener" style="--g:linear-gradient(135deg,#25d366,#128c7e);--c:rgba(37,211,102,.4);--d:0s"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M9.2 8.3c-.3.3-.6.9-.2 1.9.5 1.2 2.5 3.6 4.9 4.4 1 .3 1.6 0 1.9-.4l.5-.9-2.2-1.1-.8.8c-1.1-.4-2.3-1.6-2.7-2.6l.8-.8-1-2.2z"/></svg></i>WhatsApp</a>
+<a class="si" id="sf" target="_blank" rel="noopener" style="--g:linear-gradient(135deg,#4f8cff,#1877f2);--c:rgba(24,119,242,.4);--d:.3s"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.8V13h2.6v8h3.1z"/></svg></i>Facebook</a>
+<button class="si" id="sg" type="button" style="--g:linear-gradient(45deg,#f9a825,#ee2a7b 55%,#6228d7);--c:rgba(238,42,123,.4);--d:.6s"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></i>Instagram</button>
+<button class="si" id="sm" type="button" style="--g:linear-gradient(135deg,#a78bfa,#f0abfc);--c:rgba(167,139,250,.45);--d:.9s"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4M8.6 13.3l6.8 4"/></svg></i>More</button>
 </div>
 </div>
 <div id="hist">
@@ -373,29 +349,29 @@ const SHARE_URL='https://diproxxy-verse.onrender.com/';
 const SHARE_TXT='DIPROXXY VERSE - free video & MP3 downloader. Paste a link, download in seconds.';
 $('sw').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+' '+SHARE_URL);
 $('sf').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SHARE_URL);
-$('st').href='https://t.me/share/url?url='+encodeURIComponent(SHARE_URL)+'&text='+encodeURIComponent(SHARE_TXT);
-if(navigator.share){
-$('sm').textContent='More';
-$('sm').onclick=()=>navigator.share({title:'DIPROXXY VERSE',text:SHARE_TXT,url:SHARE_URL}).catch(()=>{});
-}else{
-$('sm').onclick=async()=>{try{await navigator.clipboard.writeText(SHARE_URL);toast('Link copied!')}catch(e){toast(SHARE_URL)}};
-}
+$('sg').onclick=()=>{
+try{navigator.clipboard.writeText(SHARE_URL).catch(()=>{})}catch(e){}
+toast('Link copied! Paste it in Instagram.');
+window.open('https://www.instagram.com/','_blank','noopener');
+};
+$('sm').onclick=async()=>{
+if(navigator.share){try{await navigator.share({title:'DIPROXXY VERSE',text:SHARE_TXT,url:SHARE_URL});return}catch(e){if(e&&e.name==='AbortError')return}}
+try{await navigator.clipboard.writeText(SHARE_URL);toast('Link copied! Paste it anywhere to share.')}catch(e){toast(SHARE_URL)}
+};
 
 /* premium silk-wave background */
 const cv=$('bg'),cx=cv.getContext('2d');
 const DPR=Math.min(devicePixelRatio||1,1.5),TAU=6.2832;
 let W,H,WV=[],BK=[],SK=[],AU=[],mx=0,my=0,tx=0,ty=0,last=0,run=true,lw=innerWidth;
-let lite=document.documentElement.dataset.theme==='light';
-if(lite)$('tc').content='#f4f1ff';
-
-/* light / dark theme */
-function setTheme(t){
-document.documentElement.dataset.theme=t;
-try{localStorage.setItem('dv_theme',t)}catch(e){}
-$('tc').content=t==='light'?'#f4f1ff':'#07070f';
-lite=t==='light';
+let mode='silk';
+try{mode=localStorage.getItem('dv_anim')||'silk'}catch(e){}
+if(mode!=='aurora')mode='silk';
+function setAnim(m,say){
+mode=m;
+try{localStorage.setItem('dv_anim',m)}catch(e){}
+if(say)toast(m==='aurora'?'Animation: Aurora lights':'Animation: Silk waves');
 }
-$('tg').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+$('tg').onclick=()=>setAnim(mode==='silk'?'aurora':'silk',true);
 
 const R=(a,b)=>a+Math.random()*(b-a);
 function sprite(h){
@@ -408,13 +384,13 @@ g.fillStyle=r;g.fillRect(0,0,64,64);return c;
 }
 const SPR=[262,199,310].map(sprite);
 function colSprite(h){
-const c=document.createElement('canvas');c.width=1;c.height=128;
-const g=c.getContext('2d'),r=g.createLinearGradient(0,0,0,128);
+const c=document.createElement('canvas');c.width=1;c.height=256;
+const g=c.getContext('2d'),r=g.createLinearGradient(0,0,0,256);
 r.addColorStop(0,'hsla('+h+',95%,60%,0)');
 r.addColorStop(.55,'hsla('+h+',95%,62%,.28)');
 r.addColorStop(.88,'hsla('+h+',95%,68%,.8)');
 r.addColorStop(1,'hsla('+h+',95%,70%,0)');
-g.fillStyle=r;g.fillRect(0,0,1,128);return c;
+g.fillStyle=r;g.fillRect(0,0,1,256);return c;
 }
 const COL=[150,178,265,305].map(colSprite);
 function fit(){
@@ -435,7 +411,7 @@ AU=[
 {k:0,y:.58,h:.28,a:42,f:.0038,s:-.00028,p:R(0,TAU),al:.34}];
 SK=Array.from({length:45},()=>({x:R(0,W),y:R(0,H),r:R(.5,1.4),p:R(0,TAU),s:R(.6,1.8)}));
 }
-/* dark mode: silk waves (the original animation) */
+/* silk waves (the original animation) */
 function drawSilk(t,dt){
 cx.clearRect(0,0,W,H);
 cx.globalCompositeOperation='lighter';
@@ -467,13 +443,13 @@ cx.beginPath();cx.arc(p.x+mx*10,p.y+my*10,p.r,0,TAU);cx.fill();
 cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
 
-/* normal (light) mode: aurora lights */
+/* aurora lights */
 function drawAurora(t){
 cx.clearRect(0,0,W,H);
-cx.globalCompositeOperation='source-over';
-cx.fillStyle='#8b5cf6';
+cx.globalCompositeOperation='lighter';
+cx.fillStyle='#e9d5ff';
 for(const p of SK){
-cx.globalAlpha=Math.max(0,.05+.28*Math.sin(t/1000*p.s+p.p));
+cx.globalAlpha=Math.max(0,.1+.55*Math.sin(t/1000*p.s+p.p));
 cx.beginPath();cx.arc(p.x+mx*8,p.y+my*8,p.r,0,TAU);cx.fill();
 }
 const step=5;
@@ -484,18 +460,18 @@ const w1=Math.sin(x*a.f+t*a.s+a.p),w2=Math.sin(x*a.f*2.3-t*a.s*1.4+a.p*1.7);
 const yb=H*a.y+my*20+w1*a.a+w2*a.a*.4;
 const hh=H*a.h*(.65+.35*Math.sin(x*a.f*1.7+t*a.s*.8+a.p*2.2));
 const al=a.al*(.55+.45*Math.sin(x*.045+t*.0012+a.p));
-cx.globalAlpha=Math.max(0,Math.min(1,al*1.1));
-cx.drawImage(img,0,0,1,128,x+mx*14,yb-hh,step+5,hh);
+cx.globalAlpha=Math.max(0,Math.min(1,al*.7));
+cx.drawImage(img,0,0,1,256,x+mx*14,yb-hh,step+5,hh);
 }
 }
-cx.globalAlpha=1;
+cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
 }
 
 function draw(t){
 if(!run)return;
 const dt=Math.min((t-last)/16.7,3)||1;last=t;
 mx+=(tx-mx)*.05;my+=(ty-my)*.05;
-if(lite)drawAurora(t);else drawSilk(t,dt);
+if(mode==='aurora')drawAurora(t);else drawSilk(t,dt);
 requestAnimationFrame(draw);
 }
 addEventListener('pointermove',e=>{tx=e.clientX/W-.5;ty=e.clientY/H-.5});
