@@ -36,7 +36,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-x:none}
 body{min-height:100vh;min-height:100svh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .25s ease}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;will-change:opacity}
 .orb{position:fixed;border-radius:50%;z-index:0;pointer-events:none;will-change:transform,opacity}
 .o1{width:540px;height:540px;background:radial-gradient(circle,rgba(14,165,233,.5),rgba(109,40,217,.38) 45%,transparent 70%);top:-210px;left:-210px;animation:f1 16s ease-in-out infinite}
 .o2{width:540px;height:540px;background:radial-gradient(circle,rgba(2,132,199,.55),rgba(109,40,217,.3) 45%,transparent 70%);bottom:-210px;right:-210px;animation:f2 16s ease-in-out infinite}
@@ -155,20 +155,20 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 #tg.pop{animation:tgpop .5s ease}
 @keyframes tgpop{40%{transform:scale(1.18) rotate(14deg)}}
 
-/* theme sheet */
+/* theme sheet (light: no big blur shadows, GPU transform) */
 .tsheet{position:fixed;inset:0;z-index:20;visibility:hidden;pointer-events:none}
 .tsheet.open{visibility:visible;pointer-events:auto}
-.tback{position:absolute;inset:0;background:rgba(3,3,10,.6);opacity:0;transition:opacity .3s}
+.tback{position:absolute;inset:0;background:rgba(3,3,10,.55);opacity:0;transition:opacity .25s ease;will-change:opacity}
 .tsheet.open .tback{opacity:1}
-.tpanel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:rgba(18,15,38,.97);border:1px solid rgba(255,255,255,.14);border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.5),0 0 40px rgba(124,58,237,.2);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.25,1)}
-.tsheet.open .tpanel{transform:none}
+.tpanel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#12102a;border:1px solid rgba(167,139,250,.28);border-bottom:0;transform:translate3d(0,105%,0);transition:transform .36s cubic-bezier(.2,.9,.25,1);will-change:transform}
+.tsheet.open .tpanel{transform:translate3d(0,0,0)}
 .tgrab{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin:2px auto 14px}
 .tpanel h3{font-size:19px;font-weight:800;text-align:center;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tpanel .tdesc{font-size:12px;color:#9ca3c0;text-align:center;margin-top:5px}
 .tcards{display:flex;gap:10px;margin-top:18px}
-.tc{position:relative;flex:1;min-width:0;padding:8px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:transform .2s,box-shadow .2s}
+.tc{position:relative;flex:1;min-width:0;padding:8px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer;text-align:center;transition:transform .2s}
 .tc:active{transform:scale(.96)}
-.tc.on{background:rgba(124,58,237,.22);border-color:#a78bfa;box-shadow:0 0 22px rgba(167,139,250,.4)}
+.tc.on{background:rgba(124,58,237,.22);border-color:#a78bfa}
 .tc.on::after{content:"\2713";position:absolute;top:13px;right:13px;width:20px;height:20px;border-radius:50%;background:#a78bfa;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
 .tp{height:84px;border-radius:12px;overflow:hidden;background:#0a0a1a}
 .tp svg{width:100%;height:100%;display:block}
@@ -461,32 +461,41 @@ let mode='silk';
 try{mode=localStorage.getItem('dv_anim')||'silk'}catch(e){}
 if(!MODES.includes(mode))mode='silk';
 
-/* theme picker */
+/* theme picker: cards built once, canvas paused while the panel moves */
 function paintTg(){$('tgi').innerHTML=TH[mode].i}
+function markOn(){document.querySelectorAll('#tcards .tc').forEach((c,i)=>c.classList.toggle('on',MODES[i]===mode))}
 function buildThemes(){
 const box=$('tcards');box.textContent='';
 MODES.forEach(m=>{
 const c=document.createElement('div');
-c.className='tc'+(m===mode?' on':'');
+c.className='tc';
 c.innerHTML='<div class="tp">'+TH[m].p+'</div><div class="tn">'+TH[m].n+'</div><div class="tsub">'+TH[m].s+'</div>';
 c.onclick=()=>pick(m);
 box.append(c);
 });
+markOn();
 }
-function openThemes(){buildThemes();$('ts').classList.add('open')}
-function closeThemes(){$('ts').classList.remove('open')}
+function resumeDraw(){if(!run&&!document.hidden){run=true;last=performance.now();requestAnimationFrame(draw)}}
+function openThemes(){markOn();run=false;$('ts').classList.add('open')}
+function closeThemes(keep){$('ts').classList.remove('open');if(!keep)resumeDraw()}
 function pick(m){
 if(m===mode){closeThemes();return}
-cv.style.opacity=0;
-setTimeout(()=>{mode=m;try{localStorage.setItem('dv_anim',m)}catch(e){}paintTg();cv.style.opacity=1},220);
+closeThemes(true);
+cv.style.transition='opacity .3s ease';cv.style.opacity=0;
+setTimeout(()=>{
+mode=m;try{localStorage.setItem('dv_anim',m)}catch(e){}
+paintTg();markOn();
+cv.style.transition='none';cv.style.opacity=0;void cv.offsetWidth;
+cv.style.transition='opacity .6s ease';cv.style.opacity=1;
+resumeDraw();
 const b=$('tg');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
-setTimeout(closeThemes,320);
 toast('Theme: '+TH[m].n);
+},380);
 }
 function surprise(){const o=MODES.filter(x=>x!==mode);pick(o[Math.floor(Math.random()*o.length)])}
 $('tg').onclick=openThemes;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeThemes()});
-paintTg();
+paintTg();buildThemes();
 
 const R=(a,b)=>a+Math.random()*(b-a);
 function sprite(h){
@@ -623,7 +632,10 @@ requestAnimationFrame(draw);
 }
 addEventListener('pointermove',e=>{tx=e.clientX/W-.5;ty=e.clientY/H-.5});
 addEventListener('deviceorientation',e=>{if(e.gamma!=null){tx=Math.max(-.5,Math.min(.5,e.gamma/60));ty=Math.max(-.5,Math.min(.5,(e.beta-45)/90))}});
-document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run){last=performance.now();requestAnimationFrame(draw)}});
+document.addEventListener('visibilitychange',()=>{
+if(document.hidden){run=false;return}
+if(!$('ts').classList.contains('open')&&!run){run=true;last=performance.now();requestAnimationFrame(draw)}
+});
 addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;size()}else fit()});
 size();requestAnimationFrame(draw);
 </script>
