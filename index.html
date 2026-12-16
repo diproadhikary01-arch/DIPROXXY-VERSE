@@ -36,23 +36,19 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-x:none}
 body{min-height:100vh;min-height:100svh;font-family:system-ui,sans-serif;color:#fff;background:#07070f;overflow-x:hidden;padding:max(20px,env(safe-area-inset-top)) 18px 30px}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;will-change:opacity}
-.orb{position:fixed;border-radius:50%;z-index:0;pointer-events:none;will-change:transform,opacity}
-.o1{width:540px;height:540px;background:radial-gradient(circle,rgba(14,165,233,.5),rgba(109,40,217,.38) 45%,transparent 70%);top:-210px;left:-210px;animation:f1 16s ease-in-out infinite}
-.o2{width:540px;height:540px;background:radial-gradient(circle,rgba(2,132,199,.55),rgba(109,40,217,.3) 45%,transparent 70%);bottom:-210px;right:-210px;animation:f2 16s ease-in-out infinite}
-.o3{width:320px;height:320px;background:radial-gradient(circle,rgba(240,171,252,.28),transparent 70%);top:38%;right:-150px;animation:f3 20s ease-in-out infinite}
-.aur{position:fixed;left:50%;top:50%;width:140vmax;height:140vmax;margin:-70vmax 0 0 -70vmax;z-index:0;pointer-events:none;will-change:transform;background:conic-gradient(from 0deg,transparent,rgba(124,58,237,.11),transparent 30%,rgba(14,165,233,.11),transparent 60%,rgba(240,171,252,.08),transparent);animation:spin 60s linear infinite}
-@keyframes f1{50%{transform:translate3d(60px,70px,0) scale(1.15);opacity:.75}}
-@keyframes f2{50%{transform:translate3d(-60px,-70px,0) scale(1.15);opacity:.75}}
-@keyframes f3{50%{transform:translate3d(-50px,40px,0) scale(1.25);opacity:.6}}
-@keyframes spin{to{transform:rotate(360deg)}}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+/* one static, viewport-sized colour wash (replaces the 3 animated orbs + the huge rotating layer) */
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+radial-gradient(300px circle at 60px 60px,rgba(14,165,233,.42),rgba(109,40,217,.28) 55%,transparent 100%),
+radial-gradient(300px circle at calc(100% - 60px) calc(100% - 60px),rgba(2,132,199,.46),rgba(109,40,217,.26) 55%,transparent 100%),
+radial-gradient(180px circle at calc(100% - 10px) calc(38% + 160px),rgba(240,171,252,.22),transparent 100%)}
 .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding-top:60px}
 .logo{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;animation:intro 1s ease-out backwards}
-.logo::before{content:"";position:absolute;inset:-24px -12px;background:radial-gradient(ellipse,rgba(124,58,237,.45),transparent 70%);z-index:-1;will-change:opacity;animation:glow 3s ease-in-out infinite}
-.mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 8px 30px rgba(124,58,237,.5);will-change:transform;animation:pulse 2.5s ease-in-out infinite}
+.logo::before{content:"";position:absolute;inset:-24px -12px;background:radial-gradient(ellipse,rgba(124,58,237,.45),transparent 70%);z-index:-1;animation:glow 3s ease-in-out infinite}
+.mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 8px 30px rgba(124,58,237,.5);animation:pulse 2.5s ease-in-out infinite}
 .mark svg{animation:dip 1.6s ease-in-out infinite}
 .mark img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}
-h1{font-size:22px;letter-spacing:4px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;will-change:background-position;animation:shine 6s linear infinite}
+h1{font-size:22px;letter-spacing:4px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
 @keyframes intro{from{opacity:0;transform:translate3d(0,12px,0) scale(.94)}}
 @keyframes glow{50%{opacity:.35}}
 @keyframes shine{to{background-position:300% 0}}
@@ -127,15 +123,17 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .si:active i{filter:brightness(1.25)}
 @keyframes bob{50%{transform:translateY(-4px)}}
 
-/* light glowing edge for the two main cards (GPU rotate, no repaint) */
+/* glowing edge for the two main cards.
+   Card-sized ring only (was two 1400px rotating layers = ~100 MB of GPU memory = the glitch).
+   Updates ~30 times a second, which looks smooth and costs very little. */
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
 .card,.share{position:relative}
 .card{box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 34px rgba(124,58,237,.18)}
 .share{box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 34px rgba(14,165,233,.16)}
-.edge{position:absolute;inset:0;border-radius:inherit;padding:2px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude}
-.edge i{position:absolute;left:50%;top:50%;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:conic-gradient(from 0deg,transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);will-change:transform;animation:edgespin 6s linear infinite}
-.share .edge i{animation-duration:8s;animation-direction:reverse}
-@keyframes edgespin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.edge i,#tg .tgr i{animation:none}}
+.edge{position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;animation:edgespin 6s steps(180) infinite}
+.share .edge{animation-duration:8s;animation-direction:reverse}
+@keyframes edgespin{to{--ang:360deg}}
+@media (prefers-reduced-motion:reduce){.edge{animation:none}}
 
 /* support */
 .helpc{margin-top:10px;padding:16px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);text-align:center}
@@ -146,21 +144,21 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .helpc .em{margin-top:12px;font-size:12px}
 .helpc a{color:#a78bfa;text-decoration:underline;word-break:break-all}
 
-/* theme button */
-#tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:46px;height:46px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(20,17,44,.78);border:0;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4),0 0 18px rgba(124,58,237,.35)}
-#tg .tgr{position:absolute;inset:0;border-radius:50%;padding:2px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude}
-#tg .tgr i{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;background:conic-gradient(from 0deg,transparent 0deg,#a78bfa 120deg,#38bdf8 220deg,#f0abfc 320deg,transparent 360deg);will-change:transform;animation:edgespin 4s linear infinite}
+/* theme button: static gradient ring + soft pulsing halo (no masks, no rotating layers) */
+#tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:46px;height:46px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;border:2px solid transparent;color:#fff;background:linear-gradient(#14112c,#14112c) padding-box,conic-gradient(from 200deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa) border-box;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#tg::after{content:"";position:absolute;inset:-10px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 66%,rgba(124,58,237,.55) 76%,transparent 100%);opacity:.45;animation:tgglow 2.8s ease-in-out infinite}
+@keyframes tgglow{50%{opacity:1}}
 #tg svg{position:relative;width:21px;height:21px}
-#tg .tgl{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.6px;color:#cbd5ff;text-shadow:0 1px 4px #000;pointer-events:none}
+#tg .tgl{position:absolute;top:calc(100% + 11px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.6px;color:#cbd5ff;text-shadow:0 1px 4px #000;pointer-events:none}
 #tg.pop{animation:tgpop .5s ease}
 @keyframes tgpop{40%{transform:scale(1.18) rotate(14deg)}}
 
-/* theme sheet (light: no big blur shadows, GPU transform) */
+/* theme sheet */
 .tsheet{position:fixed;inset:0;z-index:20;visibility:hidden;pointer-events:none}
 .tsheet.open{visibility:visible;pointer-events:auto}
-.tback{position:absolute;inset:0;background:rgba(3,3,10,.55);opacity:0;transition:opacity .25s ease;will-change:opacity}
+.tback{position:absolute;inset:0;background:rgba(3,3,10,.55);opacity:0;transition:opacity .25s ease}
 .tsheet.open .tback{opacity:1}
-.tpanel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#12102a;border:1px solid rgba(167,139,250,.28);border-bottom:0;transform:translate3d(0,105%,0);transition:transform .36s cubic-bezier(.2,.9,.25,1);will-change:transform}
+.tpanel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#12102a;border:1px solid rgba(167,139,250,.28);border-bottom:0;transform:translate3d(0,105%,0);transition:transform .36s cubic-bezier(.2,.9,.25,1)}
 .tsheet.open .tpanel{transform:translate3d(0,0,0)}
 .tgrab{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin:2px auto 14px}
 .tpanel h3{font-size:19px;font-weight:800;text-align:center;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -178,11 +176,9 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 </style>
 </head>
 <body>
-<div class="aur"></div>
+<div class="glow"></div>
 <canvas id="bg"></canvas>
-<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
 <button id="tg" aria-label="Change theme" title="Themes">
-<span class="tgr"><i></i></span>
 <svg id="tgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
 <span class="tgl">Themes</span>
 </button>
@@ -205,7 +201,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 <h1>DIPROXXY VERSE</h1>
 </div>
 <p class="tag">Paste a link. Download in seconds. Free.</p>
-<div class="card"><div class="edge"><i></i></div>
+<div class="card"><div class="edge"></div>
 <div class="row">
 <input id="url" type="url" placeholder="Paste video link here..." autocomplete="off">
 <button class="paste" onclick="pasteLink()">Paste</button>
@@ -229,7 +225,7 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 <p class="hint" id="hint"></p>
 </div>
 </div>
-<div class="share"><div class="edge"><i></i></div>
+<div class="share"><div class="edge"></div>
 <h3>Spread the Verse</h3>
 <p>Love it? Share DIPROXXY VERSE with your friends.</p>
 <div class="sr">
