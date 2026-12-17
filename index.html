@@ -100,17 +100,38 @@ button:disabled{opacity:.7}
 #toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:30;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
-.sec{margin-top:30px}
-.sec h2{font-size:16px;font-weight:700;color:#dfe3f5;padding:0 4px}
-.steps{margin-top:10px;padding:14px 16px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#b6bbd3;line-height:1.8}
-details{margin-top:10px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);padding:14px 16px}
-summary{display:block;cursor:pointer;font-size:14px;font-weight:600}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";float:right;color:#7d83a3}
-details[open] summary::after{content:"\2212"}
-details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .links{text-align:center;margin-top:20px;font-size:12px}
 .links a{color:#8b90ab;text-decoration:none;margin:0 8px}
+
+/* section headings */
+.sec{margin-top:30px}
+.sec h2{font-size:17px;font-weight:800;color:#e8eaff;padding:0 4px;display:flex;align-items:center;gap:10px}
+.sec h2::before{content:"";width:4px;height:18px;border-radius:4px;background:linear-gradient(#a78bfa,#38bdf8)}
+
+/* how it works: glowing timeline */
+.tl{position:relative;margin-top:12px;padding-left:4px}
+.tl::before{content:"";position:absolute;left:25px;top:30px;bottom:30px;width:2px;border-radius:2px;background:linear-gradient(#a78bfa,#38bdf8,#f0abfc);opacity:.55}
+.st{position:relative;display:flex;gap:14px;align-items:flex-start;padding:8px 0}
+.st .n{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(135deg,#7c3aed,#0ea5e9);box-shadow:0 0 0 4px #09091a,0 6px 18px rgba(124,58,237,.45);animation:nodepulse 3s ease-in-out infinite;animation-delay:var(--d,0s)}
+.st:nth-child(2) .n{background:linear-gradient(135deg,#0ea5e9,#22d3ee)}
+.st:nth-child(3) .n{background:linear-gradient(135deg,#ec4899,#a78bfa)}
+.sc{flex:1;min-width:0;padding:12px 14px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1)}
+.sc b{display:block;font-size:14px;color:#fff}
+.sc span{display:block;font-size:12.5px;color:#9ca3c0;margin-top:4px;line-height:1.5}
+@keyframes nodepulse{50%{transform:scale(1.08)}}
+
+/* faq */
+details{margin-top:10px;border-radius:18px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);overflow:hidden;transition:border-color .25s,background .25s}
+details[open]{border-color:rgba(167,139,250,.5);background:rgba(30,25,62,.78)}
+summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:13px 14px;font-size:14px;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,#7c3aed,#0ea5e9)}
+details:nth-of-type(3n+2) summary::before{background:linear-gradient(135deg,#0ea5e9,#22d3ee)}
+details:nth-of-type(3n) summary::before{background:linear-gradient(135deg,#ec4899,#a78bfa)}
+summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border-right:2px solid #9ca3c0;border-bottom:2px solid #9ca3c0;transform:rotate(45deg);transition:transform .25s}
+details[open] summary::after{transform:rotate(-135deg)}
+details p{padding:0 16px 14px 56px;font-size:13px;color:#aab0cc;line-height:1.65;animation:faqin .3s ease}
+@keyframes faqin{from{opacity:0;transform:translateY(-6px)}}
 
 /* share card */
 .share{margin-top:24px;position:relative;padding:20px 14px 18px;border-radius:26px;text-align:center;background:linear-gradient(160deg,rgba(124,58,237,.24),rgba(14,165,233,.12) 60%,rgba(24,21,48,.62));border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.4)}
@@ -133,16 +154,17 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 .edge{position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;animation:edgespin 6s steps(180) infinite}
 .share .edge{animation-duration:8s;animation-direction:reverse}
 @keyframes edgespin{to{--ang:360deg}}
-@media (prefers-reduced-motion:reduce){.edge{animation:none}}
+@media (prefers-reduced-motion:reduce){.edge{animation:none}.st .n{animation:none}}
 
-/* support */
-.helpc{margin-top:10px;padding:16px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1);text-align:center}
-.helpc p{font-size:13px;color:#9ca3c0;line-height:1.6}
-.hb{display:flex;gap:10px;margin-top:12px}
-.hb button{flex:1;margin:0;padding:13px 8px;font-size:14px}
-.hb .gh{background:rgba(255,255,255,.1);box-shadow:none}
-.helpc .em{margin-top:12px;font-size:12px}
-.helpc a{color:#a78bfa;text-decoration:underline;word-break:break-all}
+/* support: action tiles */
+.hl{font-size:13px;color:#9ca3c0;line-height:1.6;margin-top:10px;padding:0 4px}
+.hgrid{display:flex;gap:10px;margin-top:12px}
+.ht{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;width:auto;margin:0;padding:18px 10px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.16);text-align:center;color:#fff;font-size:14px;font-weight:700;line-height:1.3;background:var(--b);box-shadow:0 10px 26px var(--s)}
+.ht svg{width:30px;height:30px}
+.ht small{display:block;font-size:11px;font-weight:500;opacity:.85}
+.hmail{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:16px;background:rgba(24,21,48,.62);border:1px solid rgba(255,255,255,.1)}
+.hmail span{flex:1;min-width:0;font-size:12px;color:#aab0cc;word-break:break-all;text-align:left}
+.hmail button{width:auto;margin:0;padding:8px 14px;font-size:12px;font-weight:700;border-radius:12px;background:rgba(255,255,255,.1);box-shadow:none}
 
 /* theme button: static gradient ring + soft pulsing halo (no masks, no rotating layers) */
 #tg{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:46px;height:46px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;border:2px solid transparent;color:#fff;background:linear-gradient(#14112c,#14112c) padding-box,conic-gradient(from 200deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa) border-box;box-shadow:0 6px 20px rgba(0,0,0,.4)}
@@ -241,7 +263,11 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 </div>
 <section class="sec">
 <h2>How it works</h2>
-<div class="steps">1. Copy the link of a public video.<br>2. Paste it above and tap <b>Get Download</b>.<br>3. Pick Video, MP3 or Image, choose a quality and tap Download.</div>
+<div class="tl">
+<div class="st" style="--d:0s"><div class="n">1</div><div class="sc"><b>Copy the link</b><span>Open any public video and copy its link.</span></div></div>
+<div class="st" style="--d:1s"><div class="n">2</div><div class="sc"><b>Paste and tap Get Download</b><span>Paste it in the box at the top of the page.</span></div></div>
+<div class="st" style="--d:2s"><div class="n">3</div><div class="sc"><b>Pick a format and save</b><span>Choose Video, MP3 or Image, pick a quality and tap Download.</span></div></div>
+</div>
 </section>
 <section class="sec">
 <h2>FAQ</h2>
@@ -254,14 +280,12 @@ details p{margin-top:10px;font-size:13px;color:#9ca3c0;line-height:1.6}
 </section>
 <section class="sec">
 <h2>Need help?</h2>
-<div class="helpc">
-<p>Something not working, or have an idea? Tell us. We read every message.</p>
-<div class="hb">
-<button type="button" onclick="mailTo('problem')">Report a problem</button>
-<button type="button" class="gh" onclick="mailTo('feature')">Suggest a feature</button>
+<p class="hl">Something not working, or have an idea? Tell us. We read every message.</p>
+<div class="hgrid">
+<button class="ht" type="button" onclick="mailTo('problem')" style="--b:linear-gradient(135deg,#ef4444,#f97316);--s:rgba(239,68,68,.35)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/></svg>Report a problem<small>Tell us what went wrong</small></button>
+<button class="ht" type="button" onclick="mailTo('feature')" style="--b:linear-gradient(135deg,#7c3aed,#ec4899);--s:rgba(124,58,237,.4)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Suggest a feature<small>Share your idea</small></button>
 </div>
-<p class="em">Or write to <a href="mailto:support.diproxxyverse@gmail.com">support.diproxxyverse@gmail.com</a></p>
-</div>
+<div class="hmail"><span>support.diproxxyverse@gmail.com</span><button type="button" onclick="copyMail()">Copy</button></div>
 </section>
 <p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/dmca">DMCA</a><a href="mailto:support.diproxxyverse@gmail.com">Contact</a></p>
 <p class="note">Only download your own or public videos.<br>Respect copyright and platform rules.<br>© DIPROXXY VERSE</p>
@@ -421,6 +445,7 @@ body='Hi DIPROXXY VERSE team,'+nl+nl+'What went wrong:'+nl+'(please describe it 
 return 'mailto:'+SUP+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 function mailTo(kind){location.href=mailUrl(kind)}
+async function copyMail(){try{await navigator.clipboard.writeText(SUP);toast('Email copied')}catch(e){toast(SUP)}}
 
 /* share */
 const SHARE_URL='https://diproxxy-verse.onrender.com/';
