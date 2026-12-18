@@ -52,6 +52,14 @@ PLATFORMS = {
 }
 FB_UA = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)"
 
+# Browser impersonation (needs curl-cffi). If it is not installed, we simply skip it.
+try:
+    import curl_cffi  # noqa: F401
+    from yt_dlp.networking.impersonate import ImpersonateTarget
+    IMPERSONATE = ImpersonateTarget.from_str("chrome")
+except Exception:
+    IMPERSONATE = None
+
 app = FastAPI(title="DIPROXXY VERSE")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
@@ -112,11 +120,13 @@ def platform(url):
 
 def profiles(url):
     """Ways to ask for the same link. Instagram gets a second try that
-    looks like a link-preview crawler, which often still works from a
-    server IP for public reels."""
+    looks like a link-preview crawler, then (for Instagram and TikTok) a
+    try that impersonates a real Chrome browser."""
     p = [{}]
     if platform(url) == "Instagram":
         p.append({"http_headers": {"User-Agent": FB_UA}})
+    if IMPERSONATE and platform(url) in ("Instagram", "TikTok"):
+        p.append({"impersonate": IMPERSONATE})
     return p
 
 def base_opts(tmp):
@@ -194,6 +204,7 @@ def diag():
         "node": bool(shutil.which("node")),
         "cookies": bool(COOKIES_SRC),
         "proxy": bool(PROXY),
+        "impersonate": bool(IMPERSONATE),
     }
 
 @app.get("/api/info")
