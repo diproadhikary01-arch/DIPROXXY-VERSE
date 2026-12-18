@@ -1,4 +1,5 @@
-import os, time, uuid, threading, tempfile, shutil, urllib.request
+import os, re, time, uuid, base64, threading, tempfile, shutil, urllib.request
+from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
@@ -16,6 +17,40 @@ MAX_JOBS = 2
 JOBS = {}
 LOCK = threading.Lock()
 SITE = "https://diproxxy-verse.onrender.com"
+
+# ---------------------------------------------------------------------------
+# Optional settings (all set in the Render dashboard, nothing is stored in git)
+#   YTDLP_COOKIES_B64 / YTDLP_COOKIES : a cookies.txt (Netscape format) of a
+#                                        throw-away account
+#   (or) a Render "Secret File" named cookies.txt  -> /etc/secrets/cookies.txt
+#   PROXY_URL : e.g. http://user:pass@host:port  (a residential proxy)
+# ---------------------------------------------------------------------------
+def _load_cookies():
+    raw = os.environ.get("YTDLP_COOKIES", "").strip()
+    b64 = os.environ.get("YTDLP_COOKIES_B64", "").strip()
+    if b64:
+        try:
+            raw = base64.b64decode(b64).decode("utf-8", "ignore").strip()
+        except Exception:
+            raw = ""
+    if raw:
+        path = os.path.join(tempfile.gettempdir(), "dv_cookies_src.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(raw + "\n")
+        return path
+    if os.path.exists("/etc/secrets/cookies.txt"):
+        return "/etc/secrets/cookies.txt"
+    return None
+
+COOKIES_SRC = _load_cookies()
+PROXY = os.environ.get("PROXY_URL", "").strip() or None
+
+PLATFORMS = {
+    "instagram.com": "Instagram", "youtube.com": "YouTube", "youtu.be": "YouTube",
+    "facebook.com": "Facebook", "fb.watch": "Facebook", "tiktok.com": "TikTok",
+    "x.com": "X", "twitter.com": "X", "reddit.com": "Reddit", "vimeo.com": "Vimeo",
+}
+FB_UA = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)"
 
 app = FastAPI(title="DIPROXXY VERSE")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
@@ -65,26 +100,119 @@ def sitemap():
     )
     return Response(content=xml, media_type="application/xml")
 
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+def platform(url):
+    host = (urlparse(url).hostname or "").lower()
+    for k, v in PLATFORMS.items():
+        if host == k or host.endswith("." + k):
+            return v
+    return None
+
+def profiles(url):
+    """Ways to ask for the same link. Instagram gets a second try that
+    looks like a link-preview crawler, which often still works from a
+    server IP for public reels."""
+    p = [{}]
+    if platform(url) == "Instagram":
+        p.append({"http_headers": {"User-Agent": FB_UA}})
+    return p
+
+def base_opts(tmp):
+    o = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 20,
+        "js_runtimes": {"deno": {}, "node": {}},
+    }
+    if PROXY:
+        o["proxy"] = PROXY
+    if COOKIES_SRC:
+        dst = os.path.join(tmp, ".dv_cookies.txt")
+        try:
+            shutil.copyfile(COOKIES_SRC, dst)
+            o["cookiefile"] = dst
+        except Exception:
+            pass
+    return o
+
+def classify(msg):
+    m = msg.lower()
+    if "unsupported url" in m:
+        return "unsupported"
+    if any(k in m for k in ("failed to resolve", "timed out", "timeout",
+                            "connection reset", "connection refused",
+                            "failed to establish", "temporary failure")):
+        return "network"
+    if any(k in m for k in ("sign in to confirm", "not a bot", "login required",
+                            "log in", "rate-limit", "rate limit", "cookies",
+                            "empty media response", "checkpoint", "http error 429",
+                            "http error 403", "http error 400", "http error 401")):
+        return "blocked"
+    if any(k in m for k in ("private", "unavailable", "has been removed", "deleted",
+                            "not available", "members-only", "age-restricted",
+                            "confirm your age", "http error 404")):
+        return "private"
+    return "unknown"
+
+def explain(url, err):
+    msg = re.sub(r"\s+", " ", str(err))
+    code = classify(msg)
+    host = urlparse(url).hostname
+    print("[err] " + code + " host=" + str(host) + " :: " + msg[:240], flush=True)
+    plat = platform(url)
+    texts = {
+        "blocked": (plat or "This site") + " is blocking our server for this link. "
+                   "Please try another video or try again later.",
+        "private": "This video is private, removed, or needs a login.",
+        "unsupported": "This link is not supported.",
+        "network": "Network problem. Please try again.",
+        "unknown": "Could not read this link. Make sure it is a public video.",
+    }
+    return code, texts[code]
+
 def get_info(url):
-    with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
-        return ydl.extract_info(url, download=False)
+    last = None
+    for prof in profiles(url):
+        with tempfile.TemporaryDirectory() as td:
+            opts = base_opts(td)
+            opts.update(prof)
+            try:
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    return ydl.extract_info(url, download=False)
+            except Exception as e:
+                last = e
+    raise last
+
+@app.get("/api/diag")
+def diag():
+    return {
+        "yt_dlp": yt_dlp.version.__version__,
+        "deno": bool(shutil.which("deno")),
+        "node": bool(shutil.which("node")),
+        "cookies": bool(COOKIES_SRC),
+        "proxy": bool(PROXY),
+    }
 
 @app.get("/api/info")
 def info(url: str):
     try:
         d = get_info(url)
-        heights = sorted({f["height"] for f in (d.get("formats") or [])
-                          if f.get("height") and f.get("vcodec") != "none"},
-                         reverse=True)
-        return {
-            "title": d.get("title"),
-            "thumbnail": d.get("thumbnail"),
-            "duration": d.get("duration"),
-            "uploader": d.get("uploader"),
-            "max_height": heights[0] if heights else 0,
-        }
-    except Exception:
-        raise HTTPException(400, "Could not read this link")
+    except Exception as e:
+        code, msg = explain(url, e)
+        raise HTTPException(400, detail={"code": code, "msg": msg})
+    heights = sorted({f["height"] for f in (d.get("formats") or [])
+                      if f.get("height") and f.get("vcodec") != "none"},
+                     reverse=True)
+    return {
+        "title": d.get("title"),
+        "thumbnail": d.get("thumbnail"),
+        "duration": d.get("duration"),
+        "uploader": d.get("uploader"),
+        "max_height": heights[0] if heights else 0,
+    }
 
 def image_response(url):
     try:
@@ -95,17 +223,17 @@ def image_response(url):
         ext = {"image/png": "png", "image/webp": "webp"}.get(ctype, "jpg")
         return Response(data, media_type=ctype, headers={
             "Content-Disposition": f'attachment; filename="diproxxy-image.{ext}"'})
-    except Exception:
-        raise HTTPException(400, "No image found")
+    except Exception as e:
+        _, msg = explain(url, e)
+        raise HTTPException(400, msg)
 
 def make_opts(tmp, kind, quality):
-    opts = {
-        "quiet": True,
-        "noplaylist": True,
+    opts = base_opts(tmp)
+    opts.update({
         "ffmpeg_location": FFMPEG,
         "outtmpl": os.path.join(tmp, "%(title).60s.%(ext)s"),
         "max_filesize": MAX_SIZE,
-    }
+    })
     if kind == "audio":
         codec = "m4a" if quality == 1 else "mp3"
         kbps = quality if quality in (128, 192, 256, 320) else (256 if quality == 1 else 192)
@@ -120,23 +248,43 @@ def make_opts(tmp, kind, quality):
     return opts
 
 def newest_file(tmp):
-    files = [os.path.join(tmp, f) for f in os.listdir(tmp)]
+    files = [os.path.join(tmp, f) for f in os.listdir(tmp) if not f.startswith(".")]
     return max(files, key=os.path.getsize)
+
+def clear_dir(tmp):
+    for f in os.listdir(tmp):
+        if f.startswith("."):
+            continue
+        p = os.path.join(tmp, f)
+        try:
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        except Exception:
+            pass
 
 @app.get("/api/download")
 def download(url: str, kind: str = "video", quality: int = 0):
     if kind == "image":
         return image_response(url)
     tmp = tempfile.mkdtemp()
+    last = None
     try:
-        with yt_dlp.YoutubeDL(make_opts(tmp, kind, quality)) as ydl:
-            ydl.extract_info(url, download=True)
-        path = newest_file(tmp)
-        return FileResponse(path, filename=os.path.basename(path),
-                            background=BackgroundTask(shutil.rmtree, tmp, True))
-    except Exception:
+        for prof in profiles(url):
+            try:
+                opts = make_opts(tmp, kind, quality)
+                opts.update(prof)
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    ydl.extract_info(url, download=True)
+                path = newest_file(tmp)
+                return FileResponse(path, filename=os.path.basename(path),
+                                    background=BackgroundTask(shutil.rmtree, tmp, True))
+            except Exception as e:
+                last = e
+                clear_dir(tmp)
+        raise last
+    except Exception as e:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise HTTPException(400, "Download failed (file may be over 2GB)")
+        _, msg = explain(url, e)
+        raise HTTPException(400, msg)
 
 def cleanup():
     now = time.time()
@@ -176,22 +324,35 @@ def run_job(jid, url, kind, quality):
         if d["status"] == "started" and not job.get("cancel"):
             job.update(stage="processing", percent=96, speed=None, eta=None)
 
-    opts = make_opts(job["tmp"], kind, quality)
-    opts["progress_hooks"] = [hook]
-    opts["postprocessor_hooks"] = [pp]
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            ydl.extract_info(url, download=True)
+    last = None
+    for prof in profiles(url):
         if job.get("cancel"):
-            shutil.rmtree(job["tmp"], ignore_errors=True)
+            break
+        part[0] = 0
+        opts = make_opts(job["tmp"], kind, quality)
+        opts.update(prof)
+        opts["progress_hooks"] = [hook]
+        opts["postprocessor_hooks"] = [pp]
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                ydl.extract_info(url, download=True)
+            if job.get("cancel"):
+                shutil.rmtree(job["tmp"], ignore_errors=True)
+                return
+            path = newest_file(job["tmp"])
+            job.update(status="done", stage="ready", percent=100,
+                       file=path, name=os.path.basename(path))
             return
-        path = newest_file(job["tmp"])
-        job.update(status="done", stage="ready", percent=100,
-                   file=path, name=os.path.basename(path))
-    except Exception:
-        shutil.rmtree(job["tmp"], ignore_errors=True)
-        if not job.get("cancel"):
-            job.update(status="error", error="Download failed")
+        except Exception as e:
+            last = e
+            if job.get("cancel"):
+                break
+            clear_dir(job["tmp"])
+
+    shutil.rmtree(job["tmp"], ignore_errors=True)
+    if not job.get("cancel"):
+        code, msg = explain(url, last or Exception("unknown"))
+        job.update(status="error", error="Download failed", code=code, msg=msg)
 
 @app.post("/api/start")
 def start(url: str, kind: str = "video", quality: int = 0):
@@ -221,7 +382,7 @@ def progress(jid: str):
     if not j:
         raise HTTPException(404, "Job not found")
     return {k: j.get(k) for k in
-            ("status", "stage", "percent", "speed", "eta", "name", "error")}
+            ("status", "stage", "percent", "speed", "eta", "name", "error", "code", "msg")}
 
 @app.get("/api/file/{jid}")
 def get_file(jid: str):
