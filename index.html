@@ -24,7 +24,7 @@
 {"@type":"WebApplication","name":"DIPROXXY VERSE","url":"https://diproxxy-verse.onrender.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
 {"@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"Is DIPROXXY VERSE free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free to use and needs no account or sign-up."}},
-{"@type":"Question","name":"Which websites are supported?","acceptedAnswer":{"@type":"Answer","text":"Public videos from YouTube, Facebook, Instagram, TikTok, X (Twitter), Reddit, Vimeo and many other sites. Support depends on each platform and can change at any time."}},
+{"@type":"Question","name":"Which websites are supported?","acceptedAnswer":{"@type":"Answer","text":"Public videos from YouTube, Facebook, Instagram, TikTok, X (Twitter), Reddit, Vimeo and many other sites. Support depends on each platform and can change at any time. Some platforms, such as Instagram and YouTube, may block our servers at times, so a link can fail even when the video is public."}},
 {"@type":"Question","name":"Can I download only the audio?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose the MP3 tab to save the audio of a video as an MP3 file."}},
 {"@type":"Question","name":"Which video qualities are available?","acceptedAnswer":{"@type":"Answer","text":"You can choose Best, or a specific quality such as 1080p, 720p, 480p or 360p, plus 2K and 4K when the video offers them."}},
 {"@type":"Question","name":"Why did my download fail?","acceptedAnswer":{"@type":"Answer","text":"Private, login-only, age-restricted or DRM-protected videos cannot be downloaded. Try a lower quality, or try again in a minute if the server is busy."}},
@@ -97,7 +97,7 @@ button:disabled{opacity:.7}
 .hn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hs{font-size:12px;color:#9ca3c0;margin-top:3px}
 .hx{flex:none;width:32px;height:32px;display:grid;place-items:center;color:#7d83a3;font-size:22px;border-radius:50%}
-#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;transition:.35s;z-index:30;max-width:90%}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:#1f1f33;border:1px solid rgba(255,255,255,.15);padding:13px 20px;border-radius:14px;font-size:14px;line-height:1.45;text-align:center;transition:.35s;z-index:30;width:max-content;max-width:90%}
 #toast.on{transform:translate(-50%,0)}
 .note{text-align:center;color:#666b88;font-size:12px;margin-top:22px;line-height:1.6}
 .links{text-align:center;margin-top:20px;font-size:12px}
@@ -272,7 +272,7 @@ details p{padding:0 16px 14px 56px;font-size:13px;color:#aab0cc;line-height:1.65
 <section class="sec">
 <h2>FAQ</h2>
 <details><summary>Is DIPROXXY VERSE free?</summary><p>Yes. It is free to use and needs no account or sign-up.</p></details>
-<details><summary>Which websites are supported?</summary><p>Public videos from YouTube, Facebook, Instagram, TikTok, X (Twitter), Reddit, Vimeo and many other sites. Support depends on each platform and can change at any time.</p></details>
+<details><summary>Which websites are supported?</summary><p>Public videos from YouTube, Facebook, Instagram, TikTok, X (Twitter), Reddit, Vimeo and many other sites. Support depends on each platform and can change at any time. Some platforms, such as Instagram and YouTube, may block our servers at times, so a link can fail even when the video is public.</p></details>
 <details><summary>Can I download only the audio?</summary><p>Yes. Choose the MP3 tab to save the audio of a video as an MP3 file.</p></details>
 <details><summary>Which video qualities are available?</summary><p>You can choose Best, or a specific quality such as 1080p, 720p, 480p or 360p, plus 2K and 4K when the video offers them.</p></details>
 <details><summary>Why did my download fail?</summary><p>Private, login-only, age-restricted or DRM-protected videos cannot be downloaded. Try a lower quality, or try again in a minute if the server is busy.</p></details>
@@ -296,8 +296,8 @@ const $=id=>document.getElementById(id);
 const TIERS=[[2160,'4K'],[1440,'2K'],[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']];
 const AUD=[[128,'MP3 128','Smaller file'],[192,'MP3 192','Balanced (default)'],[320,'MP3 320','Highest MP3 quality'],[1,'M4A','AAC audio, good quality for its size']];
 const STAGE={fetching:'Getting video info...',downloading:'Downloading...',processing:'Converting & merging...',ready:'Ready!'};
-let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false,jobId='';
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}
+let url='',kind='video',q=0,maxH=0,cur=0,meta={},pend=null,sc=false,jobId='',toastT=0;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(3200,Math.min(6500,m.length*55)))}
 function fmt(s){if(!s)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')}
 function spd(b){return b?(b/1048576).toFixed(1)+' MB/s':''}
 function eta(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left'}
@@ -387,7 +387,7 @@ const pr=await fetch('/api/progress/'+jid);
 if(!pr.ok)throw new Error('lost');
 const j=await pr.json();
 if(j.status==='cancelled')return;
-if(j.status==='error')throw new Error('fail');
+if(j.status==='error'){const er=new Error('fail');er.msg=j.msg;throw er}
 if(j.status==='done'){
 const href='/api/file/'+jid;
 jobId='';
@@ -402,7 +402,7 @@ setProg(Math.max(3,j.percent||0),STAGE[j.stage]||'Working...',[spd(j.speed),eta(
 }catch(e){
 if(id!==cur)return;
 jobId='';
-toast(e.message==='busy'?'Server is busy. Try again in a minute.':e.message==='lost'?'Server restarted. Please try again.':'Download failed. Try another quality.');
+toast(e.message==='busy'?'Server is busy. Try again in a minute.':e.message==='lost'?'Server restarted. Please try again.':(e.msg||'Download failed. Try another quality.'));
 showProg(false);
 }
 }
@@ -413,7 +413,11 @@ if(!/^https?:\/\//i.test(url)){pend=null;sc=false;toast('Please enter a valid li
 b.disabled=true;b.innerHTML='<span class="spin"></span> Searching...';
 try{
 const r=await fetch('/api/info?url='+encodeURIComponent(url));
-if(!r.ok)throw 0;
+if(!r.ok){
+let m='';
+try{const j=await r.json();m=(j.detail&&j.detail.msg)||''}catch(x){}
+const er=new Error('nf');er.msg=m;throw er;
+}
 const d=await r.json();
 $('th').src=d.thumbnail||'';
 $('du').textContent=fmt(d.duration);$('du').style.display=d.duration?'block':'none';
@@ -424,7 +428,7 @@ if(pend){kind=pend.kind;q=pend.q;pend=null}
 render();
 $('res').style.display='block';
 if(sc){sc=false;$('res').scrollIntoView({behavior:'smooth',block:'start'})}
-}catch(e){pend=null;sc=false;toast('Could not find a video at this link')}
+}catch(e){pend=null;sc=false;toast((e&&e.msg)||'Could not find a video at this link')}
 b.disabled=false;b.textContent='Get Download';
 }
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
