@@ -173,9 +173,17 @@ def explain(url, err):
     host = urlparse(url).hostname
     print("[err] " + code + " host=" + str(host) + " :: " + msg[:240], flush=True)
     plat = platform(url)
+
+    if plat == "YouTube":
+        blocked_msg = ("YouTube blocks our free server, so YouTube links often "
+                       "do not work here. Facebook, TikTok, X and Vimeo links "
+                       "work better.")
+    else:
+        blocked_msg = ((plat or "This site") + " is blocking our server for this link. "
+                       "Please try another video or try again later.")
+
     texts = {
-        "blocked": (plat or "This site") + " is blocking our server for this link. "
-                   "Please try another video or try again later.",
+        "blocked": blocked_msg,
         "private": "This video is private, removed, or needs a login.",
         "unsupported": "This link is not supported.",
         "network": "Network problem. Please try again.",
