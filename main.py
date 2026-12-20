@@ -170,6 +170,8 @@ def classify(msg):
 def explain(url, err):
     msg = re.sub(r"\s+", " ", str(err))
     code = classify(msg)
+    if code == "unknown" and platform(url) == "YouTube":
+        code = "blocked"
     host = urlparse(url).hostname
     print("[err] " + code + " host=" + str(host) + " :: " + msg[:240], flush=True)
     plat = platform(url)
