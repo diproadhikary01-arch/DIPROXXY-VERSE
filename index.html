@@ -71,11 +71,12 @@ button:disabled{opacity:.7}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 #res{display:none;margin-top:18px}
-/* loading skeleton: a placeholder of the video card while searching */
-#sk{display:none;margin-top:18px}
-#sk i{display:block;border-radius:12px;background:linear-gradient(100deg,rgba(255,255,255,.07) 30%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.07) 70%);background-size:300% 100%;animation:skm 1.3s linear infinite}
-@keyframes skm{from{background-position:100% 0}to{background-position:0 0}}
-@media (prefers-reduced-motion:reduce){#sk i{animation:none}}
+/* loading: a glowing ring with a download arrow */
+#sk{display:none;margin-top:22px;text-align:center}
+.ld{position:relative;width:74px;height:74px;margin:0 auto;display:grid;place-items:center}
+.ld::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 10%,#a78bfa,#38bdf8,#f0abfc);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));animation:s 1s linear infinite}
+.ld svg{width:28px;height:28px;animation:dip 1s ease-in-out infinite}
+#sk p{margin-top:12px;font-size:14px;color:#dfe3f5}
 #th{width:100%;max-height:220px;object-fit:cover;border-radius:16px;display:block}
 .thumb{position:relative}
 #du{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.75);padding:3px 9px;border-radius:8px;font-size:12px;color:#fff}
@@ -305,7 +306,7 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <button class="paste" onclick="pasteLink()">Paste</button>
 </div>
 <button id="go" onclick="check()">Get Download</button>
-<div id="sk" aria-hidden="true"><i style="height:190px;border-radius:16px"></i><i style="height:16px;width:85%;margin-top:14px"></i><i style="height:12px;width:45%;margin-top:9px"></i><i style="height:44px;margin-top:18px"></i><i style="height:52px;margin-top:14px;border-radius:15px"></i></div>
+<div id="sk"><div class="ld"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div><p>Finding your video...</p></div>
 <div id="res">
 <div class="thumb"><img id="th" alt=""><span id="du"></span></div>
 <div id="t"></div><div id="u"></div>
