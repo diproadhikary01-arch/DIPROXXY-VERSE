@@ -20,7 +20,7 @@ The interface is built for phones first, with a smooth animated background, a gl
 ## Features
 
 - **Paste and go:** one-tap Paste button reads your clipboard
-- **3 download types:** Video, MP3 audio and Image (cover or thumbnail)
+- **4 download types:** Video, MP3 audio, Image (cover or thumbnail) and GIF (up to 10 seconds)
 - **Quality options:** Best, 4K, 2K, 1080p, 720p, 480p and 360p (only the qualities the video really has are shown)
 - **Video preview:** thumbnail, title, uploader and duration before you download
 - **Large files:** supports downloads up to 600 MB
@@ -74,7 +74,7 @@ DIPROXXY-VERSE/
 | Parameter | Values | Default |
 |---|---|---|
 | `url` | Video link | required |
-| `kind` | `video`, `audio` (MP3), `image` | `video` |
+| `kind` | `video`, `audio` (MP3), `image` (GIF is made from the website) | `video` |
 | `quality` | `0` (best), `2160`, `1440`, `1080`, `720`, `480`, `360` | `0` |
 
 ## Run Locally
