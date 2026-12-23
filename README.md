@@ -22,6 +22,7 @@ The interface is built for phones first, with a smooth animated background, a gl
 - **Paste and go:** one-tap Paste button reads your clipboard
 - **4 download types:** Video, MP3 audio, Image (cover or thumbnail) and GIF (up to 10 seconds)
 - **Quality options:** Best, 4K, 2K, 1080p, 720p, 480p and 360p (only the qualities the video really has are shown)
+- **WhatsApp Status clips:** cuts the first 3 minutes of a video into 30 second parts
 - **Video preview:** thumbnail, title, uploader and duration before you download
 - **Large files:** supports downloads up to 600 MB
 - **Mobile friendly:** responsive design with safe-area support
