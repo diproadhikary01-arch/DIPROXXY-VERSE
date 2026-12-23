@@ -1,5 +1,5 @@
 SITE = "https://diproxxy-verse.onrender.com"
-CONTACT_EMAIL = "your-email@example.com"
+CONTACT_EMAIL = "support.diproxxyverse@gmail.com"
 UPDATED = "December 14, 2026"
 
 CSS = """
