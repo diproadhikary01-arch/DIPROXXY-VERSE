@@ -153,6 +153,13 @@ def profiles(url):
         p.append({"http_headers": {"User-Agent": FB_UA}})
     if IMPERSONATE and platform(url) in ("Instagram", "TikTok"):
         p.append({"impersonate": IMPERSONATE})
+    # Share / short links of known sites (facebook.com/share/..., fb.watch) only
+    # redirect to the real video, and following that needs the "generic" extractor.
+    # l.facebook.com can point anywhere, so it is left out.
+    host = (urlparse(url).hostname or "").lower()
+    if platform(url) and host not in ("l.facebook.com", "lm.facebook.com"):
+        for prof in p:
+            prof["allowed_extractors"] = ["default"]
     return p
 
 def base_opts(tmp):
