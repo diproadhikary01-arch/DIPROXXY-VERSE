@@ -293,7 +293,11 @@ def make_opts(tmp, kind, quality):
         "outtmpl": os.path.join(tmp, "%(title).60s.%(ext)s"),
         "max_filesize": MAX_SIZE,
     })
-    if kind == "gif":
+    if kind == "status":
+        opts["format"] = "bv*[height<=480]+ba/b[height<=480]/wv*+ba/w"
+        opts["merge_output_format"] = "mp4"
+        opts["max_filesize"] = 150 * 1024 * 1024
+    elif kind == "gif":
         opts["format"] = "bv*[height<=480]/b[height<=480]/wv*/w"
         opts["max_filesize"] = 100 * 1024 * 1024
     elif kind == "audio":
@@ -326,6 +330,24 @@ def make_gif(src, start, length):
     os.remove(src)
     return out
 
+def make_status(src):
+    """Cut a video (first 3 minutes) into 30 second parts for WhatsApp Status."""
+    folder = os.path.dirname(src)
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", src, "-t", "180",
+                    "-vf", "scale=-2:'min(480,ih)'", "-c:v", "libx264",
+                    "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "96k", "-threads", "2",
+                    "-force_key_frames", "expr:gte(t,n_forced*30)",
+                    "-f", "segment", "-segment_time", "30", "-reset_timestamps", "1",
+                    "-segment_start_number", "1", "-segment_format_options",
+                    "movflags=+faststart", os.path.join(folder, "status-part-%d.mp4")],
+                   check=True, timeout=900)
+    os.remove(src)
+    parts = []
+    while os.path.exists(os.path.join(folder, f"status-part-{len(parts) + 1}.mp4")):
+        parts.append(os.path.join(folder, f"status-part-{len(parts) + 1}.mp4"))
+    return parts
+
 def clear_dir(tmp):
     for f in os.listdir(tmp):
         if f.startswith("."):
@@ -341,8 +363,8 @@ def download(url: str, kind: str = "video", quality: int = 0):
     check_url(url)
     if kind == "image":
         return image_response(url)
-    if kind == "gif":
-        raise HTTPException(400, "Use the website to make a GIF.")
+    if kind in ("gif", "status"):
+        raise HTTPException(400, "Use the website to make this.")
     tmp = tempfile.mkdtemp()
     last = None
     try:
@@ -424,6 +446,14 @@ def run_job(jid, url, kind, quality, start=0, length=5):
                 if job.get("cancel"):
                     shutil.rmtree(job["tmp"], ignore_errors=True)
                     return
+            if kind == "status":
+                job.update(stage="processing", percent=96, speed=None, eta=None)
+                files = make_status(path)
+                if job.get("cancel"):
+                    shutil.rmtree(job["tmp"], ignore_errors=True)
+                    return
+                path = files[0]
+                job.update(files=files, parts=len(files))
             job.update(status="done", stage="ready", percent=100,
                        file=path, name=os.path.basename(path))
             return
@@ -469,11 +499,14 @@ def progress(jid: str):
     if not j:
         raise HTTPException(404, "Job not found")
     return {k: j.get(k) for k in
-            ("status", "stage", "percent", "speed", "eta", "name", "error", "code", "msg")}
+            ("status", "stage", "percent", "speed", "eta", "name", "parts", "error", "code", "msg")}
 
 @app.get("/api/file/{jid}")
-def get_file(jid: str):
+def get_file(jid: str, part: int = 0):
     j = JOBS.get(jid)
     if not j or j["status"] != "done" or not os.path.exists(j["file"]):
         raise HTTPException(404, "File not ready")
+    files = j.get("files")
+    if part and files and 1 <= part <= len(files):
+        return FileResponse(files[part - 1], filename=os.path.basename(files[part - 1]))
     return FileResponse(j["file"], filename=j["name"])
