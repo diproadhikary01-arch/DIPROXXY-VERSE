@@ -5,7 +5,8 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from starlette.background import BackgroundTask
-import yt_dlp, imageio_ffmpeg
+import yt_dlp, imageio_ffmpeg, segno
+from io import BytesIO
 
 try:
     from legal import PAGES, render
@@ -500,6 +501,17 @@ def progress(jid: str):
         raise HTTPException(404, "Job not found")
     return {k: j.get(k) for k in
             ("status", "stage", "percent", "speed", "eta", "name", "parts", "error", "code", "msg")}
+
+@app.get("/api/qr/{jid}")
+def qr(jid: str):
+    """QR code of the file link, to open it on another phone."""
+    j = JOBS.get(jid)
+    if not j or j["status"] != "done":
+        raise HTTPException(404, "File not ready")
+    buf = BytesIO()
+    segno.make(f"{SITE}/api/file/{jid}", error="m").save(buf, kind="svg", scale=6, border=4,
+                                                         dark="#000", light="#fff")
+    return Response(buf.getvalue(), media_type="image/svg+xml")
 
 @app.get("/api/file/{jid}")
 def get_file(jid: str, part: int = 0):
