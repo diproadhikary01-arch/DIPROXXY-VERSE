@@ -26,7 +26,7 @@ The interface is built for phones first, with a smooth animated background, a gl
 - **Large files:** supports downloads up to 600 MB
 - **Mobile friendly:** responsive design with safe-area support
 - **Premium animated UI:** flowing gradient logo, parallax star field and shooting stars, tuned to stay smooth on phones
-- **No storage:** files are deleted from the server right after the download
+- **No storage:** temporary files are deleted from the server automatically after a short time
 
 ## Supported Platforms
 
@@ -34,8 +34,8 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), which supports 1000+ site
 
 | | | | |
 |---|---|---|---|
-| YouTube | Facebook | Instagram | TikTok |
-| X (Twitter) | Reddit | Vimeo | and many more |
+| Facebook | Instagram | TikTok | X (Twitter) |
+| Reddit | Vimeo | and many more | |
 
 > Support depends on each platform and can change at any time. Private, login-only and DRM-protected videos are not supported.
 
@@ -55,6 +55,8 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), which supports 1000+ site
 DIPROXXY-VERSE/
 ├── main.py            # FastAPI backend (API + serves the website)
 ├── index.html         # Frontend (UI, animations, logic)
+├── legal.py           # Privacy, Terms and DMCA pages
+├── logo.png           # Site logo
 ├── requirements.txt   # Python dependencies
 └── README.md
 ```
@@ -79,7 +81,7 @@ DIPROXXY-VERSE/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/YOUR-USERNAME/DIPROXXY-VERSE.git
+git clone https://github.com/diproadhikary01-arch/DIPROXXY-VERSE.git
 cd DIPROXXY-VERSE
 
 # 2. Install dependencies
@@ -106,7 +108,7 @@ Then open `http://127.0.0.1:8000` in your browser.
 
 - The free Render plan sleeps after inactivity, so the first load can take 30 to 60 seconds.
 - 2K and 4K downloads can be slow or fail on low-memory servers. A paid plan works much better.
-- Some platforms (especially YouTube and Instagram) may block server IP addresses at times.
+- Some platforms (such as Instagram) may block server IP addresses at times.
 - The Image option saves the video's cover image, not photos from image-only posts.
 - Maximum file size is 600 MB.
 
@@ -117,7 +119,7 @@ This tool is for downloading your own content and publicly available videos for 
 ## Roadmap
 
 - [ ] Playlist support
-- [ ] Download history
+- [x] Download history
 - [ ] Dark / light theme switch
 - [ ] More languages (Bangla, Hindi)
 - [ ] Installable PWA (Add to Home Screen)
