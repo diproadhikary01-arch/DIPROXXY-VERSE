@@ -323,6 +323,7 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <button class="cx" id="cx" onclick="cancelJob()">Cancel</button>
 </div>
 <div class="qs" id="parts"></div>
+<div id="qr" style="text-align:center"></div>
 <p class="hint" id="hint"></p>
 </div>
 </div>
@@ -463,7 +464,7 @@ async function pasteLink(){try{const x=await navigator.clipboard.readText();if(x
 function showProg(on){$('prog').style.display=on?'block':'none';$('dl').style.display=on?'none':'flex'}
 function setProg(p,l,m){p=Math.max(0,Math.min(100,p));$('fill').style.transform='scaleX('+(p/100)+')';$('pp').textContent=Math.round(p)+'%';$('pl').textContent=l;$('pm').textContent=m||''}
 function render(){
-cur++;stopServerJob();showProg(false);$('parts').textContent='';
+cur++;stopServerJob();showProg(false);$('parts').textContent='';$('qr').textContent='';
 if(kind==='audio'&&!AUD.some(a=>a[0]===q))q=192;
 document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
@@ -486,7 +487,7 @@ e.preventDefault();startJob();return false;
 }
 async function startJob(){
 const id=++cur;
-showProg(true);setProg(3,STAGE.fetching,'');$('parts').textContent='';
+showProg(true);setProg(3,STAGE.fetching,'');$('parts').textContent='';$('qr').textContent='';
 try{
 const r=await fetch('/api/start?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q+(kind==='gif'?'&start='+(parseInt($('gs').value)||0)+'&length='+(parseInt($('gl').value)||5):''),{method:'POST'});
 if(r.status===429)throw new Error('busy');
@@ -514,6 +515,7 @@ return;
 setProg(100,'Ready! Saving file...','Saved to your Downloads');
 addHist();
 const a=document.createElement('a');a.href=href;a.download='';document.body.appendChild(a);a.click();a.remove();
+showQrButton(jid);
 setTimeout(()=>{if(id===cur)showProg(false)},4000);
 return;
 }
@@ -525,6 +527,18 @@ jobId='';
 toast(e.message==='busy'?'Server is busy. Try again in a minute.':e.message==='lost'?'Server restarted. Please try again.':(e.msg||'Download failed. Try another quality.'));
 showProg(false);
 }
+}
+/* QR: open the ready file on another phone */
+function showQrButton(jid){
+const b=document.createElement('button');b.type='button';b.className='cx';b.textContent='Send to another phone (QR)';
+b.onclick=()=>{
+const im=document.createElement('img');im.alt='QR code for your file';im.src='/api/qr/'+jid;
+im.style.cssText='display:block;width:220px;max-width:100%;margin:12px auto 0;border-radius:14px';
+im.onerror=()=>{$('qr').textContent='';toast('This file has expired. Please download again.')};
+const p=document.createElement('p');p.className='hint';p.textContent='Scan with the other phone camera. Works for about 15 minutes.';
+$('qr').textContent='';$('qr').append(im,p);
+};
+$('qr').textContent='';$('qr').append(b);
 }
 async function check(){
 url=$('url').value.trim();const b=$('go');
