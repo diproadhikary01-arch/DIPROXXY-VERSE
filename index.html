@@ -71,6 +71,7 @@ button:disabled{opacity:.7}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 #res{display:none;margin-top:18px}
+.qs b.na{opacity:.35;border-style:dashed}
 /* loading: "Verse orbit" - three planets circle the logo */
 #sk{display:none;margin-top:16px;text-align:center}
 .orb{position:relative;width:132px;height:132px;margin:0 auto}
@@ -470,9 +471,8 @@ cur++;stopServerJob();showProg(false);$('qr').textContent='';
 if(kind==='audio'&&!AUD.some(a=>a[0]===q))q=192;
 document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
-const tiers=TIERS.filter(t=>maxH>=t[0]);
-$('qs').innerHTML='<b data-q="0" class="'+(q===0?'on':'')+'">Best</b>'+tiers.map(t=>'<b data-q="'+t[0]+'" class="'+(q===t[0]?'on':'')+'">'+t[1]+'</b>').join('');
-$('qs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
+$('qs').innerHTML='<b data-q="0" class="'+(q===0?'on':'')+'">Best</b>'+TIERS.map(t=>'<b data-q="'+t[0]+'" class="'+(maxH<t[0]?'na':q===t[0]?'on':'')+'">'+t[1]+'</b>').join('');
+$('qs').querySelectorAll('b').forEach(b=>b.onclick=()=>{if(b.classList.contains('na')){toast('This video is not available in '+b.textContent+'.');return}q=+b.dataset.q;render()});
 $('abox').style.display=kind==='audio'?'block':'none';
 $('gbox').style.display=kind==='gif'?'block':'none';
 $('aqs').innerHTML=AUD.map(a=>'<b data-q="'+a[0]+'" class="'+(q===a[0]?'on':'')+'">'+a[1]+'</b>').join('');
