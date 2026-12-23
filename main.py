@@ -5,6 +5,9 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from starlette.background import BackgroundTask
+from fastapi.responses import StreamingResponse
+from urllib.parse import quote
+from yt_dlp.networking import Request as YdlRequest
 import yt_dlp, imageio_ffmpeg, segno
 from io import BytesIO
 
@@ -69,7 +72,7 @@ INFO_CACHE = {}          # url -> (time, info), so the same link is not read twi
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def home(request: Request):
     # send the page compressed: much smaller, so it opens faster on mobile data
     if "gzip" not in request.headers.get("accept-encoding", ""):
@@ -229,7 +232,12 @@ def explain(url, err):
     }
     return code, texts[code]
 
+RAW_CACHE = {}          # url -> (time, profile, full info) for instant downloads
+
 def get_info(url):
+    hit = RAW_CACHE.get(url)
+    if hit and time.time() - hit[0] < 300:
+        return hit[2]
     last = None
     for prof in profiles(url):
         with tempfile.TemporaryDirectory() as td:
@@ -237,7 +245,11 @@ def get_info(url):
             opts.update(prof)
             try:
                 with yt_dlp.YoutubeDL(opts) as ydl:
-                    return ydl.extract_info(url, download=False)
+                    d = ydl.extract_info(url, download=False)
+                if len(RAW_CACHE) >= 20:
+                    RAW_CACHE.clear()
+                RAW_CACHE[url] = (time.time(), prof, d)
+                return d
             except Exception as e:
                 last = e
     raise last
@@ -365,6 +377,79 @@ def clear_dir(tmp):
             shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
         except Exception:
             pass
+
+def pick_ready(d, quality):
+    """A format that already has picture and sound in one mp4 file, so it can be
+    passed straight to the phone. None when the normal (slower) way is needed."""
+    formats = d.get("formats") or [d]
+    ready = [f for f in formats
+             if f.get("url") and f.get("protocol") in ("http", "https")
+             and f.get("ext") == "mp4"
+             and f.get("vcodec") != "none" and f.get("acodec") != "none"]
+    if not ready:
+        return None
+    top = max((f.get("height") or 0 for f in formats if f.get("vcodec") != "none"),
+              default=0)
+    want = min(quality or 720, top or quality or 720)
+    good = [f for f in ready if (f.get("height") or 0) >= want
+            and (not quality or f["height"] <= quality)]
+    if good:
+        return max(good, key=lambda f: f.get("height") or 0)
+    # some sites do not tell the size: then only "Best" can be served this way
+    if not quality and not any(f.get("height") for f in ready):
+        return ready[-1]
+    return None
+
+@app.get("/api/fast")
+def fast(url: str, quality: int = 0, check: int = 0):
+    check_url(url)
+    try:
+        d = get_info(url)
+        f = pick_ready(d, quality)
+        if f and (f.get("filesize") or 0) > MAX_SIZE:
+            f = None
+        if check:
+            return {"ok": bool(f)}
+        if not f or not is_public_url(f["url"]):
+            raise Exception("no ready file")
+        prof = RAW_CACHE.get(url, (0, {}, None))[1]
+        opts = base_opts(tempfile.gettempdir())
+        opts.pop("cookiefile", None)
+        opts.update(prof)
+        headers = dict(f.get("http_headers") or d.get("http_headers") or {})
+        if f.get("cookies"):
+            headers["Cookie"] = "; ".join(
+                p.strip() for p in f["cookies"].split(";")
+                if p.split("=")[0].strip().lower() not in
+                ("domain", "path", "expires", "secure", "max-age", ""))
+        ydl = yt_dlp.YoutubeDL(opts)
+        src = ydl.urlopen(YdlRequest(f["url"], headers=headers))
+    except Exception as e:
+        if check:
+            return {"ok": False}
+        _, msg = explain(url, e)
+        raise HTTPException(400, msg)
+
+    def chunks():
+        sent = 0
+        try:
+            while sent <= MAX_SIZE:
+                part = src.read(256 * 1024)
+                if not part:
+                    break
+                sent += len(part)
+                yield part
+        finally:
+            src.close()
+            ydl.close()
+
+    name = re.sub(r'[\\/:*?"<>|\r\n]+', " ", d.get("title") or "video")[:60].strip() or "video"
+    out = {"Content-Disposition":
+           f"attachment; filename=\"video.mp4\"; filename*=UTF-8''{quote(name)}.mp4"}
+    size = src.headers.get("Content-Length")
+    if size:
+        out["Content-Length"] = size
+    return StreamingResponse(chunks(), media_type="video/mp4", headers=out)
 
 @app.get("/api/download")
 def download(url: str, kind: str = "video", quality: int = 0):
