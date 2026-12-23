@@ -76,7 +76,10 @@ button:disabled{opacity:.7}
 .orb{position:relative;width:132px;height:132px;margin:0 auto}
 .orb i{position:absolute;inset:var(--r);border-radius:50%;border:1px solid rgba(255,255,255,.12);animation:s var(--t) linear infinite}
 .orb i::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c)}
-.orb img{position:absolute;inset:40px;width:52px;height:52px;border-radius:15px;animation:pulse 1.4s ease-in-out infinite}
+.core{position:absolute;inset:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9 55%,#0c4a6e);box-shadow:0 0 26px rgba(139,92,246,.75)}
+.core b{width:4px;height:24px;border-radius:4px;background:#fff;transform:scaleY(.3);animation:eq .9s ease-in-out infinite}
+.core b:nth-child(2){animation-delay:.15s}.core b:nth-child(3){animation-delay:.3s}.core b:nth-child(4){animation-delay:.45s}
+@keyframes eq{50%{transform:scaleY(1)}}
 #sk p{margin-top:14px;font-size:14px;font-weight:700;letter-spacing:.4px;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
 #th{width:100%;max-height:220px;object-fit:cover;border-radius:16px;display:block}
 .thumb{position:relative}
@@ -306,7 +309,7 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <button class="paste" onclick="pasteLink()">Paste</button>
 </div>
 <button id="go" onclick="check()">Get Download</button>
-<div id="sk"><div class="orb"><i style="--r:0;--t:2.6s;--c:#a78bfa"></i><i style="--r:14px;--t:1.9s;--c:#38bdf8;animation-direction:reverse"></i><i style="--r:28px;--t:1.3s;--c:#f0abfc"></i><img src="/logo.png" alt=""></div><p id="skm" role="status"></p></div>
+<div id="sk"><div class="orb"><i style="--r:0;--t:2.6s;--c:#a78bfa"></i><i style="--r:14px;--t:1.9s;--c:#38bdf8;animation-direction:reverse"></i><i style="--r:28px;--t:1.3s;--c:#f0abfc"></i><div class="core"><b></b><b></b><b></b><b></b></div></div><p id="skm" role="status"></p></div>
 <div id="res">
 <div class="thumb"><img id="th" alt=""><span id="du"></span></div>
 <div id="t"></div><div id="u"></div>
