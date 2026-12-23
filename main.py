@@ -386,8 +386,6 @@ def fast(url: str, quality: int = 0, check: int = 0):
         f = pick_ready(d, quality)
         if f and (f.get("filesize") or 0) > MAX_SIZE:
             f = None
-        if check:
-            return {"ok": bool(f)}
         if not f or not is_public_url(f["url"]):
             raise Exception("no ready file")
         prof = RAW_CACHE.get(url, (0, {}, None))[1]
@@ -402,6 +400,12 @@ def fast(url: str, quality: int = 0, check: int = 0):
                 ("domain", "path", "expires", "secure", "max-age", ""))
         ydl = yt_dlp.YoutubeDL(opts)
         src = ydl.urlopen(YdlRequest(f["url"], headers=headers))
+        if check:
+            # really open the video before saying yes, otherwise the browser
+            # would save the error message as "fast.json"
+            src.close()
+            ydl.close()
+            return {"ok": True}
     except Exception as e:
         if check:
             return {"ok": False}
