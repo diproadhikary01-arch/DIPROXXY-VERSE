@@ -1,7 +1,7 @@
 import os, re, time, uuid, base64, threading, tempfile, shutil, urllib.request
-import socket, ipaddress
+import socket, ipaddress, gzip, subprocess
 from urllib.parse import urlparse
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from starlette.background import BackgroundTask
@@ -62,18 +62,26 @@ except Exception:
     IMPERSONATE = None
 
 app = FastAPI(title="DIPROXXY VERSE")
+with open("index.html", "rb") as _f:
+    PAGE_GZ = gzip.compress(_f.read())
+INFO_CACHE = {}          # url -> (time, info), so the same link is not read twice
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
 
 @app.get("/")
-def home():
-    return FileResponse("index.html")
+def home(request: Request):
+    # send the page compressed: much smaller, so it opens faster on mobile data
+    if "gzip" not in request.headers.get("accept-encoding", ""):
+        return FileResponse("index.html")
+    return Response(PAGE_GZ, media_type="text/html; charset=utf-8",
+                    headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding",
+                             "Cache-Control": "no-cache"})
 
 @app.get("/logo.png")
 def logo():
     if not os.path.exists("logo.png"):
         raise HTTPException(404, "Logo not found")
-    return FileResponse("logo.png")
+    return FileResponse("logo.png", headers={"Cache-Control": "public, max-age=604800"})
 
 def _legal(name):
     def view():
@@ -152,6 +160,7 @@ def base_opts(tmp):
         "no_warnings": True,
         "noplaylist": True,
         "socket_timeout": 20,
+        "concurrent_fragment_downloads": 4,
         # no "generic" extractor: it would fetch any address a visitor types in
         "allowed_extractors": ["default", "-generic"],
         "js_runtimes": {"deno": {}, "node": {}},
@@ -239,6 +248,9 @@ def diag():
 @app.get("/api/info")
 def info(url: str):
     check_url(url)
+    hit = INFO_CACHE.get(url)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
     try:
         d = get_info(url)
     except Exception as e:
@@ -247,13 +259,17 @@ def info(url: str):
     heights = sorted({f["height"] for f in (d.get("formats") or [])
                       if f.get("height") and f.get("vcodec") != "none"},
                      reverse=True)
-    return {
+    out = {
         "title": d.get("title"),
         "thumbnail": d.get("thumbnail"),
         "duration": d.get("duration"),
         "uploader": d.get("uploader"),
         "max_height": heights[0] if heights else 0,
     }
+    if len(INFO_CACHE) >= 100:
+        INFO_CACHE.clear()
+    INFO_CACHE[url] = (time.time(), out)
+    return out
 
 def image_response(url):
     try:
@@ -277,7 +293,10 @@ def make_opts(tmp, kind, quality):
         "outtmpl": os.path.join(tmp, "%(title).60s.%(ext)s"),
         "max_filesize": MAX_SIZE,
     })
-    if kind == "audio":
+    if kind == "gif":
+        opts["format"] = "bv*[height<=480]/b[height<=480]/wv*/w"
+        opts["max_filesize"] = 100 * 1024 * 1024
+    elif kind == "audio":
         codec = "m4a" if quality == 1 else "mp3"
         kbps = quality if quality in (128, 192, 256, 320) else (256 if quality == 1 else 192)
         opts["format"] = "bestaudio/best"
@@ -294,6 +313,19 @@ def newest_file(tmp):
     files = [os.path.join(tmp, f) for f in os.listdir(tmp) if not f.startswith(".")]
     return max(files, key=os.path.getsize)
 
+def make_gif(src, start, length):
+    """Cut a short part of the video and turn it into a GIF."""
+    out = os.path.splitext(src)[0] + "-clip.gif"
+    vf = ("fps=10,scale=360:-2:flags=lanczos,split[a][b];"
+          "[a]palettegen[p];[b][p]paletteuse")
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-ss", str(start),
+                    "-t", str(length), "-i", src, "-vf", vf, "-loop", "0", out],
+                   check=True, timeout=180)
+    if os.path.getsize(out) < 100:
+        raise Exception("empty gif")
+    os.remove(src)
+    return out
+
 def clear_dir(tmp):
     for f in os.listdir(tmp):
         if f.startswith("."):
@@ -309,6 +341,8 @@ def download(url: str, kind: str = "video", quality: int = 0):
     check_url(url)
     if kind == "image":
         return image_response(url)
+    if kind == "gif":
+        raise HTTPException(400, "Use the website to make a GIF.")
     tmp = tempfile.mkdtemp()
     last = None
     try:
@@ -338,7 +372,7 @@ def cleanup():
             shutil.rmtree(j["tmp"], ignore_errors=True)
             JOBS.pop(jid, None)
 
-def run_job(jid, url, kind, quality):
+def run_job(jid, url, kind, quality, start=0, length=5):
     job = JOBS[jid]
     part = [0]
 
@@ -384,6 +418,12 @@ def run_job(jid, url, kind, quality):
                 shutil.rmtree(job["tmp"], ignore_errors=True)
                 return
             path = newest_file(job["tmp"])
+            if kind == "gif":
+                job.update(stage="processing", percent=96, speed=None, eta=None)
+                path = make_gif(path, start, length)
+                if job.get("cancel"):
+                    shutil.rmtree(job["tmp"], ignore_errors=True)
+                    return
             job.update(status="done", stage="ready", percent=100,
                        file=path, name=os.path.basename(path))
             return
@@ -399,7 +439,8 @@ def run_job(jid, url, kind, quality):
         job.update(status="error", error="Download failed", code=code, msg=msg)
 
 @app.post("/api/start")
-def start(url: str, kind: str = "video", quality: int = 0):
+def start(url: str, kind: str = "video", quality: int = 0,
+          start: int = 0, length: int = 5):
     check_url(url)
     with LOCK:
         cleanup()
@@ -409,7 +450,8 @@ def start(url: str, kind: str = "video", quality: int = 0):
         JOBS[jid] = {"status": "running", "stage": "fetching", "percent": 0,
                      "speed": None, "eta": None, "tmp": tempfile.mkdtemp(),
                      "t": time.time()}
-    threading.Thread(target=run_job, args=(jid, url, kind, quality),
+    threading.Thread(target=run_job, args=(jid, url, kind, quality,
+                                           max(0, start), min(10, max(1, length))),
                      daemon=True).start()
     return {"id": jid}
 
