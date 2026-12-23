@@ -1,4 +1,5 @@
 import os, re, time, uuid, base64, threading, tempfile, shutil, urllib.request
+import socket, ipaddress
 from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,7 @@ except Exception:
     PAGES, render = {}, None
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-MAX_SIZE = 2 * 1024 * 1024 * 1024
+MAX_SIZE = 600 * 1024 * 1024
 MAX_JOBS = 2
 JOBS = {}
 LOCK = threading.Lock()
@@ -118,6 +119,22 @@ def platform(url):
             return v
     return None
 
+def is_public_url(url):
+    """True only for http(s) links that point to a public internet address."""
+    try:
+        p = urlparse(url)
+        if p.scheme not in ("http", "https") or not p.hostname:
+            return False
+        found = socket.getaddrinfo(p.hostname, p.port or 443, proto=socket.IPPROTO_TCP)
+        return all(ipaddress.ip_address(a[4][0].split("%")[0]).is_global for a in found)
+    except (ValueError, OSError):
+        return False
+
+def check_url(url):
+    if not is_public_url(url):
+        raise HTTPException(400, detail={"code": "unsupported",
+                                         "msg": "This link is not supported."})
+
 def profiles(url):
     """Ways to ask for the same link. Instagram gets a second try that
     looks like a link-preview crawler, then (for Instagram and TikTok) a
@@ -135,6 +152,8 @@ def base_opts(tmp):
         "no_warnings": True,
         "noplaylist": True,
         "socket_timeout": 20,
+        # no "generic" extractor: it would fetch any address a visitor types in
+        "allowed_extractors": ["default", "-generic"],
         "js_runtimes": {"deno": {}, "node": {}},
     }
     if PROXY:
@@ -150,7 +169,7 @@ def base_opts(tmp):
 
 def classify(msg):
     m = msg.lower()
-    if "unsupported url" in m:
+    if "unsupported url" in m or "no suitable extractor" in m:
         return "unsupported"
     if any(k in m for k in ("failed to resolve", "timed out", "timeout",
                             "connection reset", "connection refused",
@@ -219,6 +238,7 @@ def diag():
 
 @app.get("/api/info")
 def info(url: str):
+    check_url(url)
     try:
         d = get_info(url)
     except Exception as e:
@@ -238,6 +258,8 @@ def info(url: str):
 def image_response(url):
     try:
         thumb = get_info(url).get("thumbnail")
+        if not is_public_url(thumb or ""):
+            raise Exception("unsupported url")
         req = urllib.request.Request(thumb, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=20) as r:
             data, ctype = r.read(), r.headers.get_content_type()
@@ -284,6 +306,7 @@ def clear_dir(tmp):
 
 @app.get("/api/download")
 def download(url: str, kind: str = "video", quality: int = 0):
+    check_url(url)
     if kind == "image":
         return image_response(url)
     tmp = tempfile.mkdtemp()
@@ -377,6 +400,7 @@ def run_job(jid, url, kind, quality):
 
 @app.post("/api/start")
 def start(url: str, kind: str = "video", quality: int = 0):
+    check_url(url)
     with LOCK:
         cleanup()
         if sum(1 for j in JOBS.values() if j["status"] == "running") >= MAX_JOBS:
