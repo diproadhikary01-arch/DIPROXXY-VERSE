@@ -71,12 +71,13 @@ button:disabled{opacity:.7}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 #res{display:none;margin-top:18px}
-/* loading: a glowing ring with a download arrow */
-#sk{display:none;margin-top:22px;text-align:center}
-.ld{position:relative;width:74px;height:74px;margin:0 auto;display:grid;place-items:center}
-.ld::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 10%,#a78bfa,#38bdf8,#f0abfc);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));animation:s 1s linear infinite}
-.ld svg{width:28px;height:28px;animation:dip 1s ease-in-out infinite}
-#sk p{margin-top:12px;font-size:14px;color:#dfe3f5}
+/* loading: "Verse orbit" - three planets circle the logo */
+#sk{display:none;margin-top:16px;text-align:center}
+.orb{position:relative;width:132px;height:132px;margin:0 auto}
+.orb i{position:absolute;inset:var(--r);border-radius:50%;border:1px solid rgba(255,255,255,.12);animation:s var(--t) linear infinite}
+.orb i::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c)}
+.orb img{position:absolute;inset:40px;width:52px;height:52px;border-radius:15px;animation:pulse 1.4s ease-in-out infinite}
+#sk p{margin-top:14px;font-size:14px;font-weight:700;letter-spacing:.4px;background:linear-gradient(90deg,#a78bfa,#38bdf8,#f0abfc,#a78bfa);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
 #th{width:100%;max-height:220px;object-fit:cover;border-radius:16px;display:block}
 .thumb{position:relative}
 #du{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.75);padding:3px 9px;border-radius:8px;font-size:12px;color:#fff}
@@ -305,7 +306,7 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <button class="paste" onclick="pasteLink()">Paste</button>
 </div>
 <button id="go" onclick="check()">Get Download</button>
-<div id="sk"><div class="ld"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div><p>Finding your video...</p></div>
+<div id="sk"><div class="orb"><i style="--r:0;--t:2.6s;--c:#a78bfa"></i><i style="--r:14px;--t:1.9s;--c:#38bdf8;animation-direction:reverse"></i><i style="--r:28px;--t:1.3s;--c:#f0abfc"></i><img src="/logo.png" alt=""></div><p id="skm" role="status"></p></div>
 <div id="res">
 <div class="thumb"><img id="th" alt=""><span id="du"></span></div>
 <div id="t"></div><div id="u"></div>
@@ -550,8 +551,11 @@ async function check(){
 url=$('url').value.trim();const b=$('go');
 $('res').style.display='none';
 if(!/^https?:\/\//i.test(url)){pend=null;sc=false;toast('Please enter a valid link (starting with https://)');return}
-b.disabled=true;b.innerHTML='<span class="spin"></span> Searching...';
+b.disabled=true;b.style.display='none';
 $('sk').style.display='block';
+const MSG=['Opening the Verse...','Catching your video...','Polishing the pixels...','Almost there...'];
+let mi=0;$('skm').textContent=MSG[0];
+const mt=setInterval(()=>{mi=Math.min(mi+1,MSG.length-1);$('skm').textContent=MSG[mi]},1800);
 try{
 const r=await fetch('/api/info?url='+encodeURIComponent(url));
 if(!r.ok){
@@ -570,7 +574,7 @@ render();
 $('res').style.display='block';
 if(sc){sc=false;$('res').scrollIntoView({behavior:'smooth',block:'start'})}
 }catch(e){pend=null;sc=false;toast((e&&e.msg)||'Could not find a video at this link')}
-$('sk').style.display='none';
+clearInterval(mt);$('sk').style.display='none';b.style.display='';
 b.disabled=false;b.textContent='Get Download';
 }
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
