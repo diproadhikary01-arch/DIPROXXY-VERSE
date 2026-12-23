@@ -71,12 +71,18 @@ button:disabled{opacity:.7}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 #res{display:none;margin-top:18px}
+/* loading skeleton: a placeholder of the video card while searching */
+#sk{display:none;margin-top:18px}
+#sk i{display:block;border-radius:12px;background:linear-gradient(100deg,rgba(255,255,255,.07) 30%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.07) 70%);background-size:300% 100%;animation:skm 1.3s linear infinite}
+@keyframes skm{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){#sk i{animation:none}}
 #th{width:100%;max-height:220px;object-fit:cover;border-radius:16px;display:block}
 .thumb{position:relative}
 #du{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.75);padding:3px 9px;border-radius:8px;font-size:12px;color:#fff}
 #t{font-size:15px;font-weight:700;margin-top:12px;line-height:1.35}
 #u{font-size:13px;color:#9ca3c0;margin-top:3px}
 .tabs,.qs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#parts a{flex:1 1 45%;text-align:center;padding:12px 8px;border-radius:12px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;background:linear-gradient(90deg,#128c7e,#25d366)}
 .tabs b,.qs b{flex:1;text-align:center;padding:11px 8px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#c7cbe0;cursor:pointer;min-width:60px}
 .tabs b.on,.qs b.on{background:linear-gradient(90deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
 .lbl{font-size:12px;color:#7d83a3;margin-top:14px}
@@ -204,8 +210,8 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 .card{box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 34px rgba(124,58,237,.18)}
 .share{box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 34px rgba(14,165,233,.16)}
 .edge{position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0deg,transparent 190deg,rgba(167,139,250,.15) 215deg,#a78bfa 262deg,#38bdf8 312deg,#f0abfc 348deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;animation:edgespin 6s steps(180) infinite}
-.share .edge{animation-duration:8s;animation-direction:reverse}
 @keyframes edgespin{to{--ang:360deg}}
+.share .edge{animation-duration:8s;animation-direction:reverse}
 @media (prefers-reduced-motion:reduce){.edge{animation:none}}
 
 /* support: a tear-off ticket */
@@ -299,11 +305,12 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <button class="paste" onclick="pasteLink()">Paste</button>
 </div>
 <button id="go" onclick="check()">Get Download</button>
+<div id="sk" aria-hidden="true"><i style="height:190px;border-radius:16px"></i><i style="height:16px;width:85%;margin-top:14px"></i><i style="height:12px;width:45%;margin-top:9px"></i><i style="height:44px;margin-top:18px"></i><i style="height:52px;margin-top:14px;border-radius:15px"></i></div>
 <div id="res">
 <div class="thumb"><img id="th" alt=""><span id="du"></span></div>
 <div id="t"></div><div id="u"></div>
 <div class="tabs" id="tabs">
-<b data-k="video" class="on">Video</b><b data-k="audio">MP3</b><b data-k="image">Image</b><b data-k="gif">GIF</b>
+<b data-k="video" class="on">Video</b><b data-k="audio">MP3</b><b data-k="image">Image</b><b data-k="gif">GIF</b><b data-k="status">Status</b>
 </div>
 <div id="gbox" style="display:none"><div class="lbl">Start at (second)</div><input id="gs" type="number" min="0" value="0" inputmode="numeric" style="width:100%;margin-top:8px"><div class="lbl">Length (1-10 seconds)</div><input id="gl" type="number" min="1" max="10" value="5" inputmode="numeric" style="width:100%;margin-top:8px"></div>
 <div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div></div>
@@ -315,6 +322,7 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <div id="pm"></div>
 <button class="cx" id="cx" onclick="cancelJob()">Cancel</button>
 </div>
+<div class="qs" id="parts"></div>
 <p class="hint" id="hint"></p>
 </div>
 </div>
@@ -428,6 +436,7 @@ function label(h){
 if(h.kind==='audio'){const a=AUD.find(x=>x[0]===h.q);return a?a[1]:'MP3 192'}
 if(h.kind==='image')return'Image';
 if(h.kind==='gif')return'GIF';
+if(h.kind==='status')return'Status clips';
 const t=TIERS.find(x=>x[0]===h.q);return'Video · '+(h.q?(t?t[1]:h.q+'p'):'Best')
 }
 function renderHist(){
@@ -454,7 +463,7 @@ async function pasteLink(){try{const x=await navigator.clipboard.readText();if(x
 function showProg(on){$('prog').style.display=on?'block':'none';$('dl').style.display=on?'none':'flex'}
 function setProg(p,l,m){p=Math.max(0,Math.min(100,p));$('fill').style.transform='scaleX('+(p/100)+')';$('pp').textContent=Math.round(p)+'%';$('pl').textContent=l;$('pm').textContent=m||''}
 function render(){
-cur++;stopServerJob();showProg(false);
+cur++;stopServerJob();showProg(false);$('parts').textContent='';
 if(kind==='audio'&&!AUD.some(a=>a[0]===q))q=192;
 document.querySelectorAll('#tabs b').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
 $('qbox').style.display=kind==='video'&&maxH?'block':'none';
@@ -466,9 +475,9 @@ $('gbox').style.display=kind==='gif'?'block':'none';
 $('aqs').innerHTML=AUD.map(a=>'<b data-q="'+a[0]+'" class="'+(q===a[0]?'on':'')+'">'+a[1]+'</b>').join('');
 $('aqs').querySelectorAll('b').forEach(b=>b.onclick=()=>{q=+b.dataset.q;render()});
 const au=AUD.find(a=>a[0]===q)||AUD[1];
-$('dl').textContent=kind==='video'?'Download Video':kind==='audio'?'Download '+(q===1?'M4A':'MP3'):kind==='gif'?'Make GIF':'Download Image';
+$('dl').textContent=kind==='video'?'Download Video':kind==='audio'?'Download '+(q===1?'M4A':'MP3'):kind==='gif'?'Make GIF':kind==='status'?'Make Status Clips':'Download Image';
 $('dl').href='/api/download?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q;
-$('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind==='audio'?au[2]+'. The result can never be better than the original audio.':kind==='gif'?'Short GIF, up to 10 seconds. Works best with short videos.':'Large or 4K videos may take a few minutes to prepare.';
+$('hint').textContent=kind==='status'?'Cuts the first 3 minutes into 30 second clips. This can take a few minutes.':kind==='image'?'Saves the cover image of the video.':kind==='audio'?au[2]+'. The result can never be better than the original audio.':kind==='gif'?'Short GIF, up to 10 seconds. Works best with short videos.':'Large or 4K videos may take a few minutes to prepare.';
 }
 document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;q=kind==='audio'?192:0;render()});
 function dlClick(e){
@@ -477,7 +486,7 @@ e.preventDefault();startJob();return false;
 }
 async function startJob(){
 const id=++cur;
-showProg(true);setProg(3,STAGE.fetching,'');
+showProg(true);setProg(3,STAGE.fetching,'');$('parts').textContent='';
 try{
 const r=await fetch('/api/start?url='+encodeURIComponent(url)+'&kind='+kind+'&quality='+q+(kind==='gif'?'&start='+(parseInt($('gs').value)||0)+'&length='+(parseInt($('gl').value)||5):''),{method:'POST'});
 if(r.status===429)throw new Error('busy');
@@ -496,6 +505,12 @@ if(j.status==='error'){const er=new Error('fail');er.msg=j.msg;throw er}
 if(j.status==='done'){
 const href='/api/file/'+jid;
 jobId='';
+if(j.parts){
+addHist();showProg(false);
+for(let n=1;n<=j.parts;n++){const p=document.createElement('a');p.href=href+'?part='+n;p.download='';p.textContent='Save part '+n;$('parts').append(p)}
+toast('Clips are ready. Save them one by one.');
+return;
+}
 setProg(100,'Ready! Saving file...','Saved to your Downloads');
 addHist();
 const a=document.createElement('a');a.href=href;a.download='';document.body.appendChild(a);a.click();a.remove();
@@ -516,6 +531,7 @@ url=$('url').value.trim();const b=$('go');
 $('res').style.display='none';
 if(!/^https?:\/\//i.test(url)){pend=null;sc=false;toast('Please enter a valid link (starting with https://)');return}
 b.disabled=true;b.innerHTML='<span class="spin"></span> Searching...';
+$('sk').style.display='block';
 try{
 const r=await fetch('/api/info?url='+encodeURIComponent(url));
 if(!r.ok){
@@ -534,6 +550,7 @@ render();
 $('res').style.display='block';
 if(sc){sc=false;$('res').scrollIntoView({behavior:'smooth',block:'start'})}
 }catch(e){pend=null;sc=false;toast((e&&e.msg)||'Could not find a video at this link')}
+$('sk').style.display='none';
 b.disabled=false;b.textContent='Get Download';
 }
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
