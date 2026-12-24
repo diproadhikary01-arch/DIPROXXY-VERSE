@@ -92,7 +92,12 @@ button:disabled{opacity:.7}
 .tabs b.on,.qs b.on{background:linear-gradient(90deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
 .lbl{font-size:12px;color:#7d83a3;margin-top:14px}
 .hint{font-size:12px;color:#7d83a3;text-align:center;margin-top:10px}
-#prog{display:none;margin-top:16px}
+/* button and progress share one box of fixed height, so nothing below jumps */
+#act{display:grid;min-height:84px;align-content:center}
+#prog{display:none}
+#prog .pt{gap:10px}
+#prog .pt span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prog .cx{margin:0;padding:5px 14px;font-size:12px}
 .pt{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#dfe3f5}
 .pt b{font-size:15px}
 .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}
@@ -320,12 +325,12 @@ details.q[open] .dots{animation:dotsout .85s linear forwards}
 <div id="gbox" style="display:none"><div class="lbl">Start at (second)</div><input id="gs" type="number" min="0" value="0" inputmode="numeric" style="width:100%;margin-top:8px"><div class="lbl">Length (1-10 seconds)</div><input id="gl" type="number" min="1" max="10" value="5" inputmode="numeric" style="width:100%;margin-top:8px"></div>
 <div id="qbox"><div class="lbl">Quality</div><div class="qs" id="qs"></div></div>
 <div id="abox" style="display:none"><div class="lbl">Audio quality</div><div class="qs" id="aqs"></div></div>
-<a id="dl" class="dl" onclick="return dlClick(event)">Download</a>
+<div id="act"><a id="dl" class="dl" onclick="return dlClick(event)">Download</a>
 <div id="prog">
-<div class="pt"><span id="pl">Starting...</span><b id="pp">0%</b></div>
+<div class="pt"><span id="pl">Starting...</span><b id="pp">0%</b><button class="cx" id="cx" onclick="cancelJob()">Cancel</button></div>
 <div class="bar"><div class="fill" id="fill"></div></div>
 <div id="pm"></div>
-<button class="cx" id="cx" onclick="cancelJob()">Cancel</button>
+</div>
 </div>
 <div id="qr" style="text-align:center"></div>
 <p class="hint" id="hint"></p>
