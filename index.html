@@ -455,7 +455,7 @@ const n=document.createElement('div');n.className='hn';n.textContent=h.title||'V
 const s=document.createElement('div');s.className='hs';s.textContent=label(h)+' · '+ago(h.t);
 m.append(n,s);
 const x=document.createElement('div');x.className='hx';x.textContent='×';
-x.onclick=ev=>{ev.stopPropagation();const b=loadH();b.splice(i,1);saveH(b);renderHist()};
+x.onclick=ev=>{ev.stopPropagation();saveH(loadH().filter(y=>y.t!==h.t));renderHist()};
 row.onclick=()=>reuse(h);
 row.append(im,m,x);l.append(row);
 });
@@ -484,8 +484,20 @@ $('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind=
 }
 document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;q=kind==='audio'?192:0;render()});
 function dlClick(e){
-if(kind==='image'){addHist();toast('Preparing your download...');return true}
+if(kind==='image'){e.preventDefault();saveImage();return false}
 e.preventDefault();if(kind==='video')fastDownload();else startJob();return false;
+}
+async function saveImage(){
+const id=cur,link=$('dl').href;toast('Preparing your download...');
+try{
+const r=await fetch(link);
+if(!r.ok)throw new Error((await r.json()).detail||'');
+const blob=await r.blob();
+if(id!==cur)return;
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='diproxxy-image.'+({'image/png':'png','image/webp':'webp'}[blob.type]||'jpg');
+document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+addHist();
+}catch(e){toast((typeof e.message==='string'&&e.message)||'Could not save the image.')}
 }
 /* instant download when the site has a ready mp4, otherwise the normal way */
 async function fastDownload(){
@@ -508,12 +520,15 @@ if(!r.ok)throw new Error('fail');
 const jid=(await r.json()).id;
 if(id!==cur){fetch('/api/cancel/'+jid,{method:'POST'}).catch(()=>{});return}
 jobId=jid;
+let miss=0;
 while(id===cur){
 await new Promise(s=>setTimeout(s,900));
 if(id!==cur)return;
-const pr=await fetch('/api/progress/'+jid);
-if(!pr.ok)throw new Error('lost');
-const j=await pr.json();
+let pr,j;
+try{pr=await fetch('/api/progress/'+jid);if(pr.ok)j=await pr.json()}catch(x){}
+if(pr&&pr.status===404)throw new Error('lost');
+if(!j){if(++miss>30)throw new Error('lost');continue}
+miss=0;
 if(j.status==='cancelled')return;
 if(j.status==='error'){const er=new Error('fail');er.msg=j.msg;throw er}
 if(j.status==='done'){
@@ -550,8 +565,14 @@ $('qr').textContent='';$('qr').append(x,im,p);
 };
 $('qr').textContent='';$('qr').append(b);
 }
+let shown='';
 async function check(){
-url=$('url').value.trim();const b=$('go');
+const b=$('go');
+if(b.disabled)return; /* a search is already running */
+const v=$('url').value.trim();
+/* same video already on screen: keep it, no reload and no page jump */
+if(v===shown&&!pend){$('res').style.display='block';$('res').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+url=v;shown='';
 $('res').style.display='none';
 if(!/^https?:\/\//i.test(url)){pend=null;sc=false;toast('Please enter a valid link (starting with https://)');return}
 b.disabled=true;b.style.display='none';
@@ -575,11 +596,14 @@ maxH=d.max_height||0;kind='video';q=0;
 if(pend){kind=pend.kind;q=pend.q;pend=null}
 render();
 $('res').style.display='block';
+shown=url;
 if(sc){sc=false;$('res').scrollIntoView({behavior:'smooth',block:'start'})}
 }catch(e){pend=null;sc=false;toast((e&&e.msg)||'Could not find a video at this link')}
 clearInterval(mt);$('sk').style.display='none';b.style.display='';
 b.disabled=false;b.textContent='Get Download';
 }
+/* the old result must not stay under a changed or erased link */
+$('url').addEventListener('input',()=>{$('res').style.display=shown&&$('url').value.trim()===shown?'block':'none'});
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
 renderHist();
 
