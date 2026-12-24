@@ -490,7 +490,7 @@ $('hint').textContent=kind==='image'?'Saves the cover image of the video.':kind=
 document.querySelectorAll('#tabs b').forEach(b=>b.onclick=()=>{kind=b.dataset.k;q=kind==='audio'?192:0;render()});
 function dlClick(e){
 if(kind==='image'){e.preventDefault();saveImage();return false}
-e.preventDefault();if(kind==='video')fastDownload();else startJob();return false;
+e.preventDefault();startJob();return false;
 }
 async function saveImage(){
 const id=cur,link=$('dl').href;toast('Preparing your download...');
@@ -503,17 +503,6 @@ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=
 document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 addHist();
 }catch(e){toast((typeof e.message==='string'&&e.message)||'Could not save the image.')}
-}
-/* instant download when the site has a ready mp4, otherwise the normal way */
-async function fastDownload(){
-const id=++cur,link='/api/fast?url='+encodeURIComponent(url)+'&quality='+q;
-showProg(true);setProg(10,'Starting...','');$('qr').textContent='';
-let ok=false;
-try{ok=(await (await fetch(link+'&check=1')).json()).ok}catch(e){}
-if(id!==cur)return;
-if(!ok){startJob();return}
-const a=document.createElement('a');a.href=link;a.download='';document.body.appendChild(a);a.click();a.remove();
-addHist();showProg(false);toast('Download started. See your Downloads.');
 }
 async function startJob(){
 const id=++cur;
