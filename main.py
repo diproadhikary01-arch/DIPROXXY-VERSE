@@ -189,6 +189,10 @@ def base_opts(tmp):
 
 def classify(msg):
     m = msg.lower()
+    if "no file produced" in m:
+        return "toobig"
+    if "empty gif" in m:
+        return "gif"
     if "unsupported url" in m or "no suitable extractor" in m:
         return "unsupported"
     if any(k in m for k in ("failed to resolve", "timed out", "timeout",
@@ -227,6 +231,8 @@ def explain(url, err):
         "blocked": blocked_msg,
         "private": "This video is private, removed, or needs a login.",
         "unsupported": "This link is not supported.",
+        "toobig": "No file was made. The video may be too large: try a lower quality.",
+        "gif": "Could not make the GIF. Choose an earlier start second.",
         "network": "Network problem. Please try again.",
         "unknown": "Could not read this link. Make sure it is a public video.",
     }
@@ -331,6 +337,8 @@ def make_opts(tmp, kind, quality):
 
 def newest_file(tmp):
     files = [os.path.join(tmp, f) for f in os.listdir(tmp) if not f.startswith(".")]
+    if not files:
+        raise Exception("no file produced")
     return max(files, key=os.path.getsize)
 
 def make_gif(src, start, length):
@@ -469,6 +477,14 @@ def cleanup():
             shutil.rmtree(j["tmp"], ignore_errors=True)
             JOBS.pop(jid, None)
 
+def janitor():
+    while True:
+        time.sleep(60)
+        with LOCK:
+            cleanup()
+
+threading.Thread(target=janitor, daemon=True).start()
+
 def run_job(jid, url, kind, quality, start=0, length=5):
     job = JOBS[jid]
     part = [0]
@@ -521,7 +537,7 @@ def run_job(jid, url, kind, quality, start=0, length=5):
                 if job.get("cancel"):
                     shutil.rmtree(job["tmp"], ignore_errors=True)
                     return
-            job.update(status="done", stage="ready", percent=100,
+            job.update(status="done", stage="ready", percent=100, t=time.time(),
                        file=path, name=os.path.basename(path))
             return
         except Exception as e:
