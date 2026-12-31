@@ -1,5 +1,6 @@
 import os, re, time, uuid, base64, threading, tempfile, shutil, urllib.request
 import socket, ipaddress, gzip, subprocess
+import urllib.error
 from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -56,6 +57,8 @@ PLATFORMS = {
     "x.com": "X", "twitter.com": "X", "reddit.com": "Reddit", "vimeo.com": "Vimeo",
 }
 FB_UA = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)"
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
 
 # Browser impersonation (needs curl-cffi). If it is not installed, we simply skip it.
 try:
@@ -142,10 +145,41 @@ def is_public_url(url):
     except (ValueError, OSError):
         return False
 
+def fix_url(url):
+    """Turn TikTok short links into the full link, and /photo/ into /video/,
+    because yt-dlp does not know /photo/ links."""
+    try:
+        p = urlparse(url)
+        if p.scheme not in ("http", "https") or platform(url) != "TikTok":
+            return url
+        final = url
+        if p.hostname in ("vt.tiktok.com", "vm.tiktok.com") or p.path.startswith("/t/"):
+            req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+            try:
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    final = r.geturl()
+            except urllib.error.HTTPError as e:
+                final = e.geturl()
+        f = urlparse(final)
+        # if the redirect did not reach a post page, keep the old link
+        if platform(final) != "TikTok" or not (
+                "/video/" in f.path or "/photo/" in f.path):
+            print("[tiktok] no post page: " + final[:200], flush=True)
+            return url
+        print("[tiktok] " + f.path, flush=True)
+        return f._replace(path=f.path.replace("/photo/", "/video/"),
+                          query="", fragment="").geturl()
+    except Exception as e:
+        print("[tiktok] " + str(e)[:200], flush=True)
+        return url
+
 def check_url(url):
+    """Stop bad links, and give back the fixed link."""
+    url = fix_url(url)
     if not is_public_url(url):
         raise HTTPException(400, detail={"code": "unsupported",
                                          "msg": "This link is not supported."})
+    return url
 
 def profiles(url):
     """Ways to ask for the same link. Instagram gets a second try that
@@ -273,7 +307,7 @@ def diag():
 
 @app.get("/api/info")
 def info(url: str):
-    check_url(url)
+    url = check_url(url)
     hit = INFO_CACHE.get(url)
     if hit and time.time() - hit[0] < 600:
         return hit[1]
@@ -388,7 +422,7 @@ def pick_ready(d, quality):
 
 @app.get("/api/fast")
 def fast(url: str, quality: int = 0, check: int = 0):
-    check_url(url)
+    url = check_url(url)
     try:
         d = get_info(url)
         f = pick_ready(d, quality)
@@ -443,7 +477,7 @@ def fast(url: str, quality: int = 0, check: int = 0):
 
 @app.get("/api/download")
 def download(url: str, kind: str = "video", quality: int = 0):
-    check_url(url)
+    url = check_url(url)
     if kind == "image":
         return image_response(url)
     if kind == "gif":
@@ -554,7 +588,7 @@ def run_job(jid, url, kind, quality, start=0, length=5):
 @app.post("/api/start")
 def start(url: str, kind: str = "video", quality: int = 0,
           start: int = 0, length: int = 5):
-    check_url(url)
+    url = check_url(url)
     with LOCK:
         cleanup()
         if sum(1 for j in JOBS.values() if j["status"] == "running") >= MAX_JOBS:
